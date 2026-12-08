@@ -1,7 +1,7 @@
 import { createResource, createSignal, Match, onMount, Show, Switch } from "solid-js";
 import { ICONS, TOAST_ICONS } from "./icons";
 import { base64urlDecode } from "./utils/base64url";
-import { Params, Scheme } from "./utils/scheme";
+import { deprecationNotice, Params, Scheme } from "./utils/scheme";
 import { schemes } from "./utils/registry";
 import { checkRendererTrust, FetchedRenderer, formatRendererSpec, loadConsentedRenderer, LoadedRenderer, loadRenderer, parseRendererSpec, RendererSpec, resolveRendererURL } from "./utils/renderer";
 import { getTrustRecord, getTrustedRenderers, recordDiscovery, saveTrustRecord } from "./utils/renderer-store";
@@ -16,6 +16,8 @@ import LandingPage from "./components/LandingPage";
 import Toast from "./components/Toast";
 
 interface FragmentParams {
+  /** The fragment's "v" value, as registered in the schemes registry. */
+  version: string;
   scheme: Scheme;
   payload: Params;
   rendererSpec: RendererSpec | null;
@@ -51,7 +53,7 @@ const parseFragment = (): { ok: true; params: FragmentParams } | { ok: false; re
   }
   if (!scheme.requiredParams.every((key) => key in payload)) return { ok: false, reason: "invalid" };
 
-  return { ok: true, params: { scheme, payload, rendererSpec } };
+  return { ok: true, params: { version: v, scheme, payload, rendererSpec } };
 }
 
 
@@ -247,6 +249,12 @@ const App = () => {
   const showUnencryptedToast = () =>
     !params.scheme.encrypts && (appState() === "success" || appState() === "renderer-error");
 
+  // Advisory only (SPEC.md §4, "Version status"): shown once the content is
+  // visible, never in front of the passphrase prompt.
+  const deprecation = deprecationNotice(params.version, params.scheme);
+  const showDeprecation = () =>
+    deprecation !== null && (appState() === "success" || appState() === "renderer-error");
+
   const activeRendererValue = () => {
     if (activeRenderer() === null) return "__plaintext__";
     const spec = activeRenderer()!;
@@ -438,6 +446,11 @@ const App = () => {
         </Show>
         <Show when={rendererSwitching()}>
           <Spinner label="Loading renderer…" />
+        </Show>
+        <Show when={showDeprecation()}>
+          <p role="note" class="mt-4 text-xs text-amber-300/80 bg-amber-300/10 border border-amber-300/16 rounded-lg px-3 py-2 leading-relaxed">
+            {deprecation}
+          </p>
         </Show>
       </Card>
       {/* Security notice (SPEC.md §4.0): no fade — stays visible as long as

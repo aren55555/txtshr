@@ -9,6 +9,10 @@ type v0 struct{}
 
 func (v0) Encrypts() bool { return false }
 
+// Deprecation: v0 is not deprecated; it is gated by explicit opt-in instead
+// (SPEC.md §4.0).
+func (v0) Deprecation() *Deprecation { return nil }
+
 func (v0) Encode(plaintext []byte, _ string) (Params, error) {
 	return Params{"c": plaintext}, nil
 }

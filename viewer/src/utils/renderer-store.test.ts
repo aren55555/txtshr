@@ -33,8 +33,18 @@ describe("LocalStorageAdapter", () => {
 
     it("returns null when localStorage contains malformed JSON", async () => {
       const { adapter, storage } = prepare();
-      storage.setItem("txtshr:renderer:trust", "{bad json}");
+      storage.setItem("txtshr:renderer:trust:sha512", "{bad json}");
       expect(await adapter.getTrustRecord("owner/repo/name")).toBeNull();
+    });
+
+    it("ignores legacy SHA-256 trust records so they re-prompt as new", async () => {
+      const { adapter, storage } = prepare();
+      storage.setItem(
+        "txtshr:renderer:trust",
+        JSON.stringify({ "owner/repo/name": { hash: "a".repeat(64), firstSeen: 1, lastSeen: 1 } })
+      );
+      expect(await adapter.getTrustRecord("owner/repo/name")).toBeNull();
+      expect(await adapter.getTrustedRenderers()).toEqual([]);
     });
   });
 
@@ -83,7 +93,7 @@ describe("LocalStorageAdapter", () => {
 
     it("returns an empty array when localStorage contains malformed JSON", async () => {
       const { adapter, storage } = prepare();
-      storage.setItem("txtshr:renderer:trust", "{bad json}");
+      storage.setItem("txtshr:renderer:trust:sha512", "{bad json}");
       expect(await adapter.getTrustedRenderers()).toEqual([]);
     });
 

@@ -2,7 +2,7 @@
 
 <p><b>Zero-knowledge by design</b></p>
 <ul>
-<li>Encryption happens on your device using PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM.</li>
+<li>Encryption happens on your device using PBKDF2-SHA512 (600,000 iterations) and AES-256-GCM, which are post-quantum algorithms from the NSA CNSA 2.0 suite.</li>
 <li>The encrypted message lives in the URL fragment (after the <i>#</i>), which browsers never send to a server. The server never sees your text or your passphrase.</li>
 <li>There is no server-side storage, so links never expire.</li>
 <li>The app does not request network access and contains no trackers or analytics.</li>

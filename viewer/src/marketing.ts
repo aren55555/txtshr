@@ -23,7 +23,7 @@ export const FRAGMENT_GUARANTEE =
 
 // LandingPage: ...#</code>{LANDING_FRAGMENT_NOTE_AFTER_HASH}
 export const LANDING_FRAGMENT_NOTE_AFTER_HASH =
-  ") is never sent to any server — it's a browser guarantee. Encryption uses AES-256-GCM with PBKDF2-SHA256 key derivation." as const;
+  ") is never sent to any server — it's a browser guarantee. Encryption uses AES-256-GCM with PBKDF2-SHA512 key derivation — post-quantum, CNSA 2.0 algorithms." as const;
 export const LANDING_FRAGMENT_NOTE =
   `${FRAGMENT_PREAMBLE}#${LANDING_FRAGMENT_NOTE_AFTER_HASH}` as const;
 

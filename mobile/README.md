@@ -2,7 +2,7 @@
 
 Flutter client for **txtshr** — the zero-knowledge text-sharing app. Encryption/
 decryption happens on-device; the crypto scheme mirrors the CLI and web viewer
-(PBKDF2-SHA256 + AES-256-GCM, secrets live in the URL fragment).
+(txtshr v2: PBKDF2-SHA512 + AES-256-GCM, secrets live in the URL fragment).
 
 - Package / application ID: `run.txtshr.txtshr`
 - Flutter toolchain is pinned via [`mise`](mise.toml) (`flutter = 3.41.7`).

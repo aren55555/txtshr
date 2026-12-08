@@ -62,13 +62,13 @@ export interface RemoteRenderer {
 export interface FetchedRenderer {
   /** Raw JS payload fetched from the CDN (not yet executed). */
   source: string;
-  /** Hex-encoded SHA-256 of `source`. */
+  /** Hex-encoded SHA-512 of `source`. */
   hash: string;
 }
 
 export interface LoadedRenderer {
   renderer: RemoteRenderer;
-  /** Hex-encoded SHA-256 of the raw JS payload fetched from the CDN. */
+  /** Hex-encoded SHA-512 of the raw JS payload fetched from the CDN. */
   hash: string;
 }
 
@@ -77,7 +77,7 @@ export type ModuleImporter = (url: string) => Promise<Record<string, unknown>>;
 const defaultImporter: ModuleImporter = (url) => import(/* @vite-ignore */ url);
 
 /**
- * Fetch a renderer module from the given URL and compute a SHA-256 fingerprint
+ * Fetch a renderer module from the given URL and compute a SHA-512 fingerprint
  * of the raw JS payload without executing it.
  * Throws if the fetch fails or hashing is unavailable.
  */
@@ -88,7 +88,7 @@ export const fetchRenderer = async (url: string): Promise<FetchedRenderer> => {
   }
   const source = await response.text();
 
-  const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+  const hashBuffer = await crypto.subtle.digest("SHA-512", new TextEncoder().encode(source));
   const hash = Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");

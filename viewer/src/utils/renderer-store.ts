@@ -29,7 +29,11 @@ export interface RendererStoreAdapter {
   recordDiscovery(spec: string): Promise<void>;
 }
 
-const TRUST_KEY = "txtshr:renderer:trust";
+// Trust records hold SHA-512 fingerprints (SPEC.md §5). Records under the
+// legacy "txtshr:renderer:trust" key hold SHA-256 fingerprints and are
+// deliberately not read: comparing them against a SHA-512 fingerprint would
+// misreport every renderer as changed, so each one simply re-prompts as new.
+const TRUST_KEY = "txtshr:renderer:trust:sha512";
 const DISCOVERY_KEY = "txtshr:renderer:discovery";
 
 export type LocalStorable = Pick<typeof localStorage, "getItem" | "setItem">;

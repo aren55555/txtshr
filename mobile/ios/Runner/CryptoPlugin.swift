@@ -3,7 +3,8 @@ import CryptoKit
 import Flutter
 import Foundation
 
-// PBKDF2-SHA256 + AES-256-GCM, matching cli/internal/crypto/encrypt.go exactly:
+// txtshr v2 (SPEC.md §4.2): PBKDF2-HMAC-SHA-512 + AES-256-GCM, matching
+// cli/internal/scheme/v2.go exactly:
 //   salt:       16 bytes (random)
 //   nonce:      12 bytes (random)
 //   iterations: 600_000
@@ -29,7 +30,7 @@ import Foundation
 
     DispatchQueue.global(qos: .userInitiated).async {
       do {
-        let output = try Self.encryptV1(plaintext: plaintext, passphrase: passphrase)
+        let output = try Self.encryptV2(plaintext: plaintext, passphrase: passphrase)
         DispatchQueue.main.async { result(output) }
       } catch {
         DispatchQueue.main.async {
@@ -39,7 +40,7 @@ import Foundation
     }
   }
 
-  private static func encryptV1(
+  private static func encryptV2(
     plaintext: String,
     passphrase: String
   ) throws -> [String: FlutterStandardTypedData] {
@@ -83,7 +84,7 @@ import Foundation
             CCPBKDFAlgorithm(kCCPBKDF2),
             passPtr.baseAddress, passData.count,
             saltPtr.baseAddress, salt.count,
-            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256),
+            CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA512),
             iterations,
             keyPtr.baseAddress, keyLength
           )

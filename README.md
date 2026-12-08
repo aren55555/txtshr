@@ -44,9 +44,10 @@ This generates a URL with the plaintext embedded — no passphrase required. The
 
 ## How it works
 
-1. Your text is encrypted locally with AES-256-GCM, using a key derived from your passphrase via PBKDF2-SHA256 (600,000 iterations)
+1. Your text is encrypted locally with AES-256-GCM, using a key derived from your passphrase via PBKDF2-SHA512 (600,000 iterations). Both are post-quantum, [CNSA 2.0](SPEC.md#61-post-quantum-security) algorithms; txtshr uses no public-key crypto for a quantum computer to break
 2. The encrypted payload is encoded into the URL fragment
 3. The recipient's browser decrypts it locally using the Web Crypto API — nothing is sent to the server
+4. Send the passphrase over a different channel than the link, ideally one with post-quantum key exchange (e.g. Signal or iMessage)
 
 ```mermaid
 sequenceDiagram
@@ -59,9 +60,9 @@ sequenceDiagram
     Sender->>CLI: plaintext (stdin or --text)
     Sender->>CLI: passphrase (via /dev/tty)
 
-    Note over CLI: 1. gen random salt (16 B) + nonce (12 B)<br/>2. PBKDF2-SHA256 (600k iters) → 256-bit key<br/>3. AES-256-GCM encrypt → ciphertext + auth tag<br/>4. Base64url-encode salt, nonce, ciphertext
+    Note over CLI: 1. gen random salt (16 B) + nonce (12 B)<br/>2. PBKDF2-SHA512 (600k iters) → 256-bit key<br/>3. AES-256-GCM encrypt → ciphertext + auth tag<br/>4. Base64url-encode salt, nonce, ciphertext
 
-    CLI-->>Sender: https://txtshr.run/#v=1&s=…&n=…&c=…
+    CLI-->>Sender: https://txtshr.run/#v=2&s=…&n=…&c=…
     Note over CLI,Sender: Everything sensitive is in the # fragment.<br/>Passphrase is never included.
 
     Sender->>Recipient: share URL (any channel)
@@ -73,7 +74,7 @@ sequenceDiagram
 
     Note over Browser: Parses window.location.hash locally.<br/>Extracts v, s, n, c (all Base64url)
     Recipient->>Browser: enters passphrase
-    Note over Browser: Web Crypto API (in-browser):<br/>1. PBKDF2-SHA256 (600k iters) → 256-bit key<br/>2. AES-256-GCM decrypt + verify auth tag<br/>3. Render plaintext
+    Note over Browser: Web Crypto API (in-browser):<br/>1. PBKDF2-SHA512 (600k iters) → 256-bit key<br/>2. AES-256-GCM decrypt + verify auth tag<br/>3. Render plaintext
     Browser-->>Recipient: plaintext
 ```
 

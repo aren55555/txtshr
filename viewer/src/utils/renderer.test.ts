@@ -11,8 +11,8 @@ import {
   type RendererSpec,
 } from "./renderer";
 
-const sha256Hex = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
-  const buf = await crypto.subtle.digest("SHA-256", bytes);
+const sha512Hex = async (bytes: Uint8Array<ArrayBuffer>): Promise<string> => {
+  const buf = await crypto.subtle.digest("SHA-512", bytes);
   return Array.from(new Uint8Array(buf))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -136,7 +136,7 @@ describe("fetchRenderer and instantiateRenderer", () => {
     expect(harness.revokedUrls).toEqual(harness.createdUrls);
   });
 
-  it("computes the SHA-256 hash over the exact bytes passed to instantiation", async () => {
+  it("computes the SHA-512 hash over the exact bytes passed to instantiation", async () => {
     const source = `// UTF-8 comment: café 🔐\nexport const render = () => {};\n`;
     globalThis.fetch = mock(async () => new Response(source, { status: 200 })) as unknown as typeof fetch;
 
@@ -149,7 +149,7 @@ describe("fetchRenderer and instantiateRenderer", () => {
     expect(harness.createdUrls.length).toBe(1);
     const executedBlob = harness.blobs.get(harness.createdUrls[0])!;
     const executedBytes = new Uint8Array(await executedBlob.arrayBuffer());
-    const hashOfExecutedBytes = await sha256Hex(executedBytes);
+    const hashOfExecutedBytes = await sha512Hex(executedBytes);
 
     expect(fetched.hash).toBe(hashOfExecutedBytes);
     expect(loaded.hash).toBe(hashOfExecutedBytes);
@@ -196,7 +196,7 @@ describe("fetchRenderer and instantiateRenderer", () => {
 
     const loaded = await loadRenderer("https://cdn.jsdelivr.net/gh/a/b@1/dist/c.js", harness.importer);
     expect(typeof loaded.renderer.render).toBe("function");
-    expect(loaded.hash).toBe(await sha256Hex(new TextEncoder().encode(source)));
+    expect(loaded.hash).toBe(await sha512Hex(new TextEncoder().encode(source)));
     expect(harness.revokedUrls).toEqual(harness.createdUrls);
   });
 });
@@ -247,7 +247,7 @@ describe("renderer trust check and post-consent execution ordering", () => {
     expect((globalThis as Record<string, unknown>).__txtshrTestFlag).toBe("v1");
     expect((globalThis as Record<string, unknown>).__txtshrTestFlagV2).toBeUndefined();
     expect(loaded.hash).toBe(outcome.fetched!.hash);
-    expect(loaded.hash).toBe(await sha256Hex(new TextEncoder().encode(v1Source)));
+    expect(loaded.hash).toBe(await sha512Hex(new TextEncoder().encode(v1Source)));
   });
 
   it("warns with hashChanged=true and does not execute when stored hash differs", async () => {
@@ -269,7 +269,7 @@ describe("renderer trust check and post-consent execution ordering", () => {
       globalThis.__txtshrTestFlag = "trusted-v1";
       export const render = () => {};
     `;
-    const expectedHash = await sha256Hex(new TextEncoder().encode(source));
+    const expectedHash = await sha512Hex(new TextEncoder().encode(source));
     let fetchCount = 0;
     globalThis.fetch = mock(async () => {
       fetchCount++;
@@ -315,6 +315,6 @@ describe("renderer trust check and post-consent execution ordering", () => {
     const loaded = await loadConsentedRenderer(spec, outcome.fetched, harness.importer);
     expect(fetchCount).toBe(2);
     expect((globalThis as Record<string, unknown>).__txtshrTestFlag).toBe("post-consent-fetch");
-    expect(loaded.hash).toBe(await sha256Hex(new TextEncoder().encode(source)));
+    expect(loaded.hash).toBe(await sha512Hex(new TextEncoder().encode(source)));
   });
 });

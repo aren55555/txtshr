@@ -66,27 +66,31 @@ just container::push    # build and push to Docker Hub
 
 ### Cryptography (shared scheme between CLI and viewer)
 
-Both sides implement the same scheme and must stay in sync:
-- **Key derivation**: PBKDF2-SHA256, 600,000 iterations
-- **Encryption**: AES-256-GCM (authenticated)
-- **Encoding**: Base64-URL
+`SPEC.md` is the source of truth. All producers and the viewer implement the same versioned scheme and must stay in sync:
+- **v2 (default, SPEC.md §4.2)**: PBKDF2-HMAC-SHA-512 (600,000 iterations) → AES-256-GCM. Uses only CNSA 2.0 / post-quantum primitives.
+- **v1 (deprecated → v2, §4.1)**: identical but PBKDF2-HMAC-SHA-256. Still decrypted; the viewer shows an advisory notice. Deprecation lives on each scheme (`Deprecation()` in Go, `deprecation` in TS) and the rules are in SPEC.md §4 "Version status".
+- **v0 (§4.0)**: unencrypted, opt-in only.
+- **Encoding**: Base64-URL, unpadded
 - **URL fragment format**: `URLSearchParams` with keys `v` (version), `s` (salt), `n` (nonce), `c` (ciphertext), `r` (optional renderer spec)
 
-CLI implementation: `cli/internal/crypto/encrypt.go`
-Viewer implementation: `viewer/src/crypto.ts` (Web Crypto API)
+Implementations (a crypto change must touch all of them, plus the v2 test vector shared by the Go and viewer tests):
+- CLI: `cli/internal/scheme/` (`pbkdf2gcm.go` shared by `v1.go`/`v2.go`; `registry.go` sets `Latest`)
+- Viewer: `viewer/src/utils/` (`pbkdf2gcm.ts`, `v1.ts`, `v2.ts`, `registry.ts`; Web Crypto API)
+- Mobile (encrypt only): `mobile/ios/Runner/CryptoPlugin.swift`, `mobile/android/.../CryptoPlugin.kt`, `mobile/lib/crypto.dart`
 
 ### CLI (`cli/`)
 
-- `main.go` — reads stdin, prompts for passphrase via `/dev/tty` (so piped input works), calls encrypt, prints URL
-- `internal/crypto/encrypt.go` — core PBKDF2 + AES-GCM logic
+- `main.go` — reads stdin, prompts for passphrase via `/dev/tty` (so piped input works), encodes with `scheme.Latest`, prints URL
+- `internal/scheme/` — one `Scheme` per SPEC.md version, registered in `Registry`
+- `internal/fragment/` — URL-fragment wire format (SPEC.md §3); its tests include an independent reference decrypt per version
 
 ### Viewer (`viewer/`)
 
 - `src/index.tsx` — entry point; mounts the Solid.js app
 - `src/App.tsx` — Solid.js component; parses URL fragment, manages form state, calls decrypt, handles renderer warn/load/success states
-- `src/utils/crypto.ts` — decryption logic mirroring the CLI scheme using the Web Crypto API
-- `src/utils/renderer.ts` — remote renderer support: parses/validates renderer specs (`owner/repo/name[@version]`), resolves them to jsDelivr CDN URLs, fetches and SHA-256-fingerprints source without executing (`fetchRenderer`), instantiates verified source via a blob URL (`instantiateRenderer`, composed as `loadRenderer`), and encapsulates the pre-consent trust check (`checkRendererTrust`, `loadConsentedRenderer`)
-- `src/utils/renderer-store.ts` — localStorage adapter for persisting trust records (hash, firstSeen, lastSeen) and discovery records per renderer spec; exposes `getTrustedRenderers`, `saveTrustRecord`, `deleteTrustRecord`, etc.
+- `src/utils/registry.ts` + `v0.ts`/`v1.ts`/`v2.ts` — per-version decryption mirroring the CLI scheme using the Web Crypto API
+- `src/utils/renderer.ts` — remote renderer support: parses/validates renderer specs (`owner/repo/name[@version]`), resolves them to jsDelivr CDN URLs, fetches and SHA-512-fingerprints source without executing (`fetchRenderer`), instantiates verified source via a blob URL (`instantiateRenderer`, composed as `loadRenderer`), and encapsulates the pre-consent trust check (`checkRendererTrust`, `loadConsentedRenderer`)
+- `src/utils/renderer-store.ts` — localStorage adapter for persisting trust records (SHA-512 hash, firstSeen, lastSeen) and discovery records per renderer spec; exposes `getTrustedRenderers`, `saveTrustRecord`, `deleteTrustRecord`, etc.
 - `src/utils/*.test.ts` — unit tests for the above utilities
 - `Containerfile` — multi-stage build: Bun for building, `static-web-server` for serving
 

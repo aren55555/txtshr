@@ -1,6 +1,7 @@
 package run.txtshr.txtshr
 
-// PBKDF2-SHA256 + AES-256-GCM, matching cli/internal/crypto/encrypt.go exactly:
+// txtshr v2 (SPEC.md §4.2): PBKDF2-HMAC-SHA-512 + AES-256-GCM, matching
+// cli/internal/scheme/v2.go exactly:
 //   salt:       16 bytes (random)
 //   nonce:      12 bytes (random)
 //   iterations: 600_000
@@ -48,7 +49,7 @@ class CryptoPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
 
     executor.submit {
       try {
-        val output = encryptV1(plaintext, passphrase)
+        val output = encryptV2(plaintext, passphrase)
         mainHandler.post { result.success(output) }
       } catch (e: Exception) {
         mainHandler.post { result.error("ENCRYPT_FAILED", e.message, null) }
@@ -56,13 +57,13 @@ class CryptoPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
     }
   }
 
-  private fun encryptV1(plaintext: String, passphrase: String): Map<String, ByteArray> {
+  private fun encryptV2(plaintext: String, passphrase: String): Map<String, ByteArray> {
     val rng = SecureRandom()
     val salt = ByteArray(16).also { rng.nextBytes(it) }
     val nonce = ByteArray(12).also { rng.nextBytes(it) }
 
     val spec = PBEKeySpec(passphrase.toCharArray(), salt, 600_000, 256)
-    val keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+    val keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA512").generateSecret(spec).encoded
     spec.clearPassword()
 
     // AES/GCM/NoPadding appends the 16-byte tag to the ciphertext automatically

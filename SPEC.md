@@ -114,6 +114,30 @@ change to the cryptography requires a new version identifier. Viewers
 **SHOULD** support all published versions indefinitely so old links keep
 working; producers **SHOULD** emit only the newest version.
 
+**Version status**
+
+Each encrypting version is either *current* or *deprecated*. A deprecated
+version names a **replacement**: a current, encrypting version to use
+instead. Deprecation is advisory. It records that a newer scheme is
+preferred, and does not mean that existing payloads are unsafe to read.
+
+- Producers **MUST NOT** emit a deprecated version by default. If a producer
+  lets the user select one explicitly, it **MUST** warn that the version is
+  deprecated and name the replacement.
+- Viewers **MUST** continue to decrypt deprecated versions. After the content
+  is shown, they **SHOULD** display a non-blocking notice that the link uses a
+  deprecated version, suggesting that the sender re-share it using the
+  replacement. The notice **MUST NOT** delay or prevent reading the content.
+- If a version is ever found to be *broken*, rather than merely superseded,
+  that calls for a stronger warning than this mechanism provides and is a
+  separate decision.
+
+| Version | Status | Replacement |
+|---------|--------|-------------|
+| `v=0` | n/a: non-encrypting, gated by explicit opt-in (§4.0) | |
+| `v=1` | Deprecated | `v=2` |
+| `v=2` | Current | |
+
 ### 4.0 Version 0 (`v=0`) — raw, no encryption
 
 Version 0 carries the plaintext unencrypted. It exists so that the sharing
@@ -168,6 +192,8 @@ renderer trust requirements (§5) apply unchanged.
 ### 4.1 Version 1 (`v=1`)
 
 Passphrase-based authenticated encryption using PBKDF2 and AES-GCM.
+**Status: deprecated**, replacement version 2 (§4.2). See "Version status"
+above: viewers keep decrypting it, and producers do not emit it by default.
 
 **Parameters**
 
@@ -205,10 +231,72 @@ Passphrase-based authenticated encryption using PBKDF2 and AES-GCM.
    verification fails (wrong passphrase or tampering).
 4. Interpret the result as UTF-8 text.
 
-### 4.2 Future versions
+### 4.2 Version 2 (`v=2`)
+
+Passphrase-based authenticated encryption using PBKDF2 and AES-GCM, built
+only from primitives in NSA's Commercial National Security Algorithm Suite
+2.0 (CNSA 2.0)[^cnsa2]: AES-256 for encryption and SHA-512 for hashing.
+Version 2 is identical to version 1 (§4.1) except that PBKDF2 uses
+HMAC-SHA-512, as CNSA 2.0 requires SHA-384 or SHA-512 rather than SHA-256.
+Producers **SHOULD** emit version 2. See §6.1 for why this makes it
+post-quantum.
+
+[^cnsa2]: NSA Cybersecurity Advisory, *Announcing the Commercial National
+    Security Algorithm Suite 2.0* (CNSA 2.0). Symmetric encryption: AES-256;
+    hashing: SHA-384 or SHA-512; key establishment: ML-KEM-1024; signatures:
+    ML-DSA-87, LMS, XMSS.
+
+**Parameters**
+
+| Parameter | Value |
+|-----------|-------|
+| Key derivation | PBKDF2 with HMAC-SHA-512 |
+| PBKDF2 iterations | 600,000 |
+| Derived key length | 32 bytes (256 bits) |
+| Salt | 16 random bytes, unique per message |
+| Cipher | AES-256-GCM |
+| Nonce (IV) | 12 random bytes, unique per message |
+| Authentication tag | 16 bytes, appended to the ciphertext |
+| Additional authenticated data (AAD) | none |
+
+**Payload keys**
+
+Identical to version 1: `s` (salt), `n` (nonce), `c` (ciphertext ‖ tag), each
+base64url-encoded.
+
+**Encrypt (v2)**
+
+1. Generate a random 16-byte salt and a random 12-byte nonce.
+2. Derive `key = PBKDF2-HMAC-SHA-512(passphrase, salt, 600000 iterations, 32 bytes)`.
+3. Compute `ciphertext ‖ tag = AES-256-GCM-Seal(key, nonce, plaintext, AAD = none)`.
+4. Emit the payload with `v=2` and the keys above.
+
+**Decrypt (v2)**
+
+1. Decode `s`, `n`, `c` from base64url; fail on malformed input.
+2. Derive the key exactly as in step 2 above.
+3. Compute `AES-256-GCM-Open(key, nonce, ciphertext ‖ tag)`; fail if tag
+   verification fails (wrong passphrase or tampering).
+4. Interpret the result as UTF-8 text.
+
+**Test vector**
+
+| Input | Value |
+|-------|-------|
+| passphrase | `hunter2` |
+| `s` | `wfybtrBTsA8Gy5kjIZdqdg` |
+| `n` | `hHHsZcJUjo8gubOA` |
+| `c` | `lGwl0Sx8tCl_12CXSULF-HUu1t4gRU_dso9X` |
+| plaintext | `hello world` |
+
+Because versions 1 and 2 share payload keys but derive different keys, a
+payload relabelled from one version to the other fails authentication rather
+than decrypting.
+
+### 4.3 Future versions
 
 New sections are added here when a new `v` value is introduced — for example,
-a post-quantum or memory-hard-KDF scheme. A new version defines its own
+a memory-hard-KDF or public-key scheme. A new version defines its own
 parameter table, payload keys, and encrypt/decrypt procedures; it **MUST
 NOT** change the meaning of any key under an existing version.
 
@@ -237,8 +325,10 @@ the viewer:
   top-level code) until consent is given or its fingerprint matches a stored
   trust record; the code executed **MUST** be the exact bytes that were
   fingerprinted.
-- **MUST** fingerprint the fetched module (SHA-256 of the raw bytes) so that
+- **MUST** fingerprint the fetched module (SHA-512 of the raw bytes) so that
   previously-approved code can be recognized and changed code re-prompts.
+  Fingerprints recorded under an earlier hash function **MUST NOT** be
+  compared against SHA-512 fingerprints; such renderers re-prompt as new.
 - **MUST** validate the module's shape (a `render` entry point exists) before
   invoking it.
 - **MUST** fall back to plain-text display if the renderer is invalid,
@@ -265,3 +355,30 @@ the viewer:
 - **Renderer trust**: an approved renderer runs with full access to the
   decrypted text; the trust prompt and fingerprinting mitigate but do not
   eliminate this risk.
+
+### 6.1 Post-quantum security
+
+Version 2 is post-quantum and uses only CNSA 2.0 algorithms. Version 1
+differs only in its use of SHA-256.
+
+- **No public-key cryptography.** The scheme has no key exchange and no
+  digital signatures, so Shor's algorithm, which breaks RSA and elliptic-curve
+  cryptography, has nothing to attack. The NIST post-quantum standards
+  (ML-KEM, ML-DSA) replace exactly those primitives; txtshr has none to
+  replace. "Harvest now, decrypt later" therefore does not apply to the
+  payload itself.
+- **Symmetric primitives.** Grover's algorithm at best halves the effective
+  security of a symmetric key, leaving AES-256 at roughly 128 bits, which is
+  why CNSA 2.0 mandates AES-256. SHA-512 likewise retains an ample margin.
+- **Passphrase guessing.** The practical attack remains classical offline
+  guessing of the passphrase (see §6). Running Grover's search over 600,000
+  PBKDF2 iterations per guess is not a realistic speed-up, so passphrase
+  entropy is what matters, not quantum capability.
+- **Out of scope.** The channel the URL and passphrase travel over, and the
+  TLS connection that delivers the viewer, are not part of this scheme. A
+  recorded channel with only classical key exchange could later expose the
+  passphrase. Share the passphrase over a different channel from the URL,
+  ideally one with post-quantum key exchange.
+- **Agility.** If a future cryptanalytic result affects any primitive above,
+  the version field (§4) lets producers switch to a new scheme without
+  breaking existing links.

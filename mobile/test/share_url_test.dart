@@ -7,7 +7,7 @@ import 'package:txtshr/share_url.dart';
 // Fixed test payload — same bytes the Go CLI would produce for known inputs.
 // Roundtrip correctness is validated by pasting the output URL into txtshr.run.
 final _payload = EncryptedPayload(
-  version: 1,
+  version: 2,
   salt: Uint8List.fromList(List.generate(16, (i) => i)),
   nonce: Uint8List.fromList(List.generate(12, (i) => i)),
   ciphertext: Uint8List.fromList(List.generate(32, (i) => i)),
@@ -15,13 +15,22 @@ final _payload = EncryptedPayload(
 
 void main() {
   group('buildUrl', () {
-    test('produces correct v1 fragment structure', () {
+    test('produces correct v2 fragment structure', () {
       final url = buildUrl(_payload);
-      expect(url, startsWith('https://txtshr.run/#'));
-      expect(url, contains('v=1'));
+      expect(url, startsWith('https://txtshr.run/#v=2&'));
       expect(url, contains('s='));
       expect(url, contains('n='));
       expect(url, contains('c='));
+    });
+
+    test('still builds v1 fragments', () {
+      final v1Payload = EncryptedPayload(
+        version: 1,
+        salt: _payload.salt,
+        nonce: _payload.nonce,
+        ciphertext: _payload.ciphertext,
+      );
+      expect(buildUrl(v1Payload), startsWith('https://txtshr.run/#v=1&'));
     });
 
     test('appends renderer when provided', () {

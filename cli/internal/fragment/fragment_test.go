@@ -5,7 +5,9 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/base64"
+	"hash"
 	"net/url"
 	"testing"
 
@@ -24,20 +26,40 @@ func encodeFragment(t *testing.T, version string, plaintext []byte, passphrase s
 	return Encode(version, p)
 }
 
-// decryptV1 is an independent reference implementation of the v1 decrypt
-// procedure (SPEC.md §4.1), built directly on the primitives with the
-// spec-mandated parameters hardcoded. Tests use it to verify that whatever
-// the pipeline emits is decryptable under the published contract — if a
-// refactor drifts from the spec (iterations, key length, tag handling,
-// encoding), these tests fail rather than the viewer.
-func decryptV1(t *testing.T, fragment, passphrase string) ([]byte, error) {
+// contracts lists the encrypting versions with the PBKDF2 hash each one's
+// section of SPEC.md §4 mandates, hardcoded here independently of the scheme
+// package so the tests below pin the published contract.
+var contracts = []struct {
+	version string
+	hash    func() hash.Hash
+}{
+	{scheme.V1, sha256.New}, // SPEC.md §4.1
+	{scheme.V2, sha512.New}, // SPEC.md §4.2
+}
+
+// forEachContract runs fn as a subtest for every encrypting version.
+func forEachContract(t *testing.T, fn func(t *testing.T, version string, h func() hash.Hash)) {
+	t.Helper()
+	for _, c := range contracts {
+		t.Run("v"+c.version, func(t *testing.T) { fn(t, c.version, c.hash) })
+	}
+}
+
+// decryptReference is an independent reference implementation of the
+// PBKDF2 + AES-256-GCM decrypt procedure (SPEC.md §4.1, §4.2), built directly
+// on the primitives with the spec-mandated parameters hardcoded. Tests use it
+// to verify that whatever the pipeline emits is decryptable under the
+// published contract — if a refactor drifts from the spec (hash, iterations,
+// key length, tag handling, encoding), these tests fail rather than the
+// viewer.
+func decryptReference(t *testing.T, version string, h func() hash.Hash, fragment, passphrase string) ([]byte, error) {
 	t.Helper()
 	params, err := url.ParseQuery(fragment)
 	if err != nil {
 		t.Fatalf("fragment is not valid query syntax: %v", err)
 	}
-	if got := params.Get("v"); got != "1" {
-		t.Fatalf("v = %q, want %q", got, "1")
+	if got := params.Get("v"); got != version {
+		t.Fatalf("v = %q, want %q", got, version)
 	}
 
 	enc := base64.RawURLEncoding
@@ -54,7 +76,7 @@ func decryptV1(t *testing.T, fragment, passphrase string) ([]byte, error) {
 		t.Fatalf("c is not valid unpadded base64url: %v", err)
 	}
 
-	key := pbkdf2.Key([]byte(passphrase), salt, 600_000, 32, sha256.New)
+	key := pbkdf2.Key([]byte(passphrase), salt, 600_000, 32, h)
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		t.Fatalf("creating cipher: %v", err)
@@ -66,7 +88,7 @@ func decryptV1(t *testing.T, fragment, passphrase string) ([]byte, error) {
 	return gcm.Open(nil, nonce, ciphertext, nil)
 }
 
-func TestV1Contract_Roundtrip(t *testing.T) {
+func TestEncryptingContract_Roundtrip(t *testing.T) {
 	cases := map[string]string{
 		"simple":     "hello world",
 		"unicode":    "héllo wörld — ünïcödé ✓ 日本語",
@@ -74,82 +96,90 @@ func TestV1Contract_Roundtrip(t *testing.T) {
 		"newlines":   "line one\nline two\r\nline three",
 		"long":       string(bytes.Repeat([]byte("0123456789"), 10_000)),
 	}
-	for name, plaintext := range cases {
-		t.Run(name, func(t *testing.T) {
-			fragment := encodeFragment(t, scheme.V1, []byte(plaintext), "correct horse battery staple")
-			got, err := decryptV1(t, fragment, "correct horse battery staple")
-			if err != nil {
-				t.Fatalf("reference decrypt failed: %v", err)
-			}
-			if string(got) != plaintext {
-				t.Errorf("roundtrip = %q, want %q", got, plaintext)
-			}
-		})
-	}
-}
-
-func TestV1Contract_FragmentStructure(t *testing.T) {
-	plaintext := []byte("hello world")
-	fragment := encodeFragment(t, scheme.V1, plaintext, "pw")
-	params, err := url.ParseQuery(fragment)
-	if err != nil {
-		t.Fatalf("fragment is not valid query syntax: %v", err)
-	}
-
-	if got := params.Get("v"); got != "1" {
-		t.Errorf("v = %q, want %q", got, "1")
-	}
-	for key := range params {
-		switch key {
-		case "v", "s", "n", "c":
-		default:
-			t.Errorf("unexpected key %q in v1 fragment", key)
+	forEachContract(t, func(t *testing.T, version string, h func() hash.Hash) {
+		for name, plaintext := range cases {
+			t.Run(name, func(t *testing.T) {
+				fragment := encodeFragment(t, version, []byte(plaintext), "correct horse battery staple")
+				got, err := decryptReference(t, version, h, fragment, "correct horse battery staple")
+				if err != nil {
+					t.Fatalf("reference decrypt failed: %v", err)
+				}
+				if string(got) != plaintext {
+					t.Errorf("roundtrip = %q, want %q", got, plaintext)
+				}
+			})
 		}
-	}
-
-	enc := base64.RawURLEncoding
-	salt, err := enc.DecodeString(params.Get("s"))
-	if err != nil {
-		t.Fatalf("s is not valid unpadded base64url: %v", err)
-	}
-	if len(salt) != 16 {
-		t.Errorf("salt length = %d, want 16", len(salt))
-	}
-	nonce, err := enc.DecodeString(params.Get("n"))
-	if err != nil {
-		t.Fatalf("n is not valid unpadded base64url: %v", err)
-	}
-	if len(nonce) != 12 {
-		t.Errorf("nonce length = %d, want 12", len(nonce))
-	}
-	ciphertext, err := enc.DecodeString(params.Get("c"))
-	if err != nil {
-		t.Fatalf("c is not valid unpadded base64url: %v", err)
-	}
-	if want := len(plaintext) + 16; len(ciphertext) != want {
-		t.Errorf("ciphertext length = %d, want %d (plaintext + 16-byte GCM tag)", len(ciphertext), want)
-	}
+	})
 }
 
-func TestV1Contract_WrongPassphraseFails(t *testing.T) {
-	fragment := encodeFragment(t, scheme.V1, []byte("secret"), "right")
-	if _, err := decryptV1(t, fragment, "wrong"); err == nil {
-		t.Error("decrypt with wrong passphrase succeeded, want authentication failure")
-	}
+func TestEncryptingContract_FragmentStructure(t *testing.T) {
+	plaintext := []byte("hello world")
+	forEachContract(t, func(t *testing.T, version string, _ func() hash.Hash) {
+		fragment := encodeFragment(t, version, plaintext, "pw")
+		params, err := url.ParseQuery(fragment)
+		if err != nil {
+			t.Fatalf("fragment is not valid query syntax: %v", err)
+		}
+
+		if got := params.Get("v"); got != version {
+			t.Errorf("v = %q, want %q", got, version)
+		}
+		for key := range params {
+			switch key {
+			case "v", "s", "n", "c":
+			default:
+				t.Errorf("unexpected key %q in fragment", key)
+			}
+		}
+
+		enc := base64.RawURLEncoding
+		salt, err := enc.DecodeString(params.Get("s"))
+		if err != nil {
+			t.Fatalf("s is not valid unpadded base64url: %v", err)
+		}
+		if len(salt) != 16 {
+			t.Errorf("salt length = %d, want 16", len(salt))
+		}
+		nonce, err := enc.DecodeString(params.Get("n"))
+		if err != nil {
+			t.Fatalf("n is not valid unpadded base64url: %v", err)
+		}
+		if len(nonce) != 12 {
+			t.Errorf("nonce length = %d, want 12", len(nonce))
+		}
+		ciphertext, err := enc.DecodeString(params.Get("c"))
+		if err != nil {
+			t.Fatalf("c is not valid unpadded base64url: %v", err)
+		}
+		if want := len(plaintext) + 16; len(ciphertext) != want {
+			t.Errorf("ciphertext length = %d, want %d (plaintext + 16-byte GCM tag)", len(ciphertext), want)
+		}
+	})
 }
 
-func TestV1Contract_EmptyPlaintext(t *testing.T) {
+func TestEncryptingContract_WrongPassphraseFails(t *testing.T) {
+	forEachContract(t, func(t *testing.T, version string, h func() hash.Hash) {
+		fragment := encodeFragment(t, version, []byte("secret"), "right")
+		if _, err := decryptReference(t, version, h, fragment, "wrong"); err == nil {
+			t.Error("decrypt with wrong passphrase succeeded, want authentication failure")
+		}
+	})
+}
+
+func TestEncryptingContract_EmptyPlaintext(t *testing.T) {
 	// The CLI rejects empty input before encoding, but the contract itself
 	// should still roundtrip an empty plaintext (the payload is then just
 	// the 16-byte tag).
-	fragment := encodeFragment(t, scheme.V1, nil, "pw")
-	got, err := decryptV1(t, fragment, "pw")
-	if err != nil {
-		t.Fatalf("reference decrypt failed: %v", err)
-	}
-	if len(got) != 0 {
-		t.Errorf("roundtrip of empty plaintext = %q, want empty", got)
-	}
+	forEachContract(t, func(t *testing.T, version string, h func() hash.Hash) {
+		fragment := encodeFragment(t, version, nil, "pw")
+		got, err := decryptReference(t, version, h, fragment, "pw")
+		if err != nil {
+			t.Fatalf("reference decrypt failed: %v", err)
+		}
+		if len(got) != 0 {
+			t.Errorf("roundtrip of empty plaintext = %q, want empty", got)
+		}
+	})
 }
 
 func TestV0Contract_Structure(t *testing.T) {

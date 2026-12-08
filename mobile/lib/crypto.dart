@@ -16,13 +16,15 @@ class EncryptedPayload {
 
 const _channel = MethodChannel('txtshr/crypto');
 
+/// Encrypts with txtshr v2 (SPEC.md §4.2: PBKDF2-HMAC-SHA-512 + AES-256-GCM)
+/// via the native CryptoPlugin on iOS and Android.
 Future<EncryptedPayload> encrypt(String plaintext, String passphrase) async {
   final result = await _channel.invokeMapMethod<String, dynamic>('encrypt', {
     'plaintext': plaintext,
     'passphrase': passphrase,
   });
   return EncryptedPayload(
-    version: 1,
+    version: 2,
     salt: result!['salt'] as Uint8List,
     nonce: result['nonce'] as Uint8List,
     ciphertext: result['ciphertext'] as Uint8List,

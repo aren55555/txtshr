@@ -4,10 +4,11 @@ package scheme
 const (
 	V0 = "0"
 	V1 = "1"
+	V2 = "2"
 
 	// Latest is the version producers emit by default. Non-encrypting
 	// versions are never the default (SPEC.md §4.0).
-	Latest = V1
+	Latest = V2
 )
 
 // Registry maps each version identifier to its Scheme implementation. The
@@ -16,5 +17,6 @@ const (
 // never disagree with the implementation that produced the payload.
 var Registry = map[string]Scheme{
 	V0: v0{},
-	V1: v1{},
+	V1: v1,
+	V2: v2,
 }

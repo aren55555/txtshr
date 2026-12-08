@@ -1,7 +1,8 @@
 // Package scheme defines the abstraction each payload version of the txtshr
 // specification (SPEC.md §4) implements. Concrete versions (v0 raw, v1
-// PBKDF2+AES-GCM, …) each satisfy Scheme and are registered in Registry,
-// keyed by their version identifier ("0", "1", …).
+// PBKDF2-SHA-256+AES-GCM, v2 PBKDF2-SHA-512+AES-GCM, …) each satisfy Scheme
+// and are registered in Registry, keyed by their version identifier ("0",
+// "1", …).
 //
 // This layer is deliberately independent of the wire format: Params carries
 // raw bytes under the key names each version's section of §4 defines, and
@@ -37,4 +38,19 @@ type Scheme interface {
 	// encrypting versions, when the passphrase is wrong or the payload has
 	// been tampered with. Unknown keys are ignored (SPEC.md §3).
 	Decode(p Params, passphrase string) ([]byte, error)
+
+	// Deprecation returns nil for a current version. For a deprecated one
+	// (SPEC.md §4, "Version status") it says why and which version to use
+	// instead; the version still decodes, and producers must not emit it by
+	// default.
+	Deprecation() *Deprecation
+}
+
+// Deprecation marks a version as deprecated and suggests its replacement.
+type Deprecation struct {
+	// Reason is a short, user-facing explanation, e.g. "PBKDF2-SHA-256 is
+	// not in NSA's CNSA 2.0 suite".
+	Reason string
+	// Replacement is the version identifier to use instead, e.g. V2.
+	Replacement string
 }
