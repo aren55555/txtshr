@@ -3,7 +3,7 @@ import { ICONS, TOAST_ICONS } from "./icons";
 import { base64urlDecode } from "./utils/base64url";
 import { Params, Scheme } from "./utils/scheme";
 import { schemes } from "./utils/registry";
-import { formatRendererSpec, loadRenderer, LoadedRenderer, parseRendererSpec, RendererSpec, resolveRendererURL } from "./utils/renderer";
+import { checkRendererTrust, FetchedRenderer, formatRendererSpec, loadConsentedRenderer, LoadedRenderer, loadRenderer, parseRendererSpec, RendererSpec, resolveRendererURL } from "./utils/renderer";
 import { getTrustRecord, getTrustedRenderers, recordDiscovery, saveTrustRecord } from "./utils/renderer-store";
 import { relativeTime } from "./utils/relativeTime";
 import Card from "./components/Card";
@@ -91,7 +91,9 @@ const App = () => {
   // Mutable instance variables grouped into a const object to avoid let bindings.
   const refs = {
     rendererContainer: null as HTMLDivElement | null,
-    // Cached renderer from the trust-check pre-fetch (reused during rendering phase).
+    // Fetched-but-not-executed source from the trust-check pre-fetch (instantiated only after trust/consent).
+    fetchedRenderer: null as FetchedRenderer | null,
+    // Instantiated renderer cached after trust/consent (reused when switching back from plain text).
     cachedRenderer: null as LoadedRenderer | null,
     // Whether the pre-fetched hash differs from the stored trust record hash.
     rendererHashChanged: false,
@@ -114,28 +116,18 @@ const App = () => {
   const [trustedRenderers, { refetch: refetchTrustedRenderers }] = createResource(() => getTrustedRenderers());
   const [settingsOpen, setSettingsOpen] = createSignal(false);
 
-  // When there is a renderer spec, pre-fetch it immediately so we can:
+  // When there is a renderer spec, pre-fetch and hash it immediately (without
+  // executing it) so we can:
   //   1. Compare its hash to the stored trust record (skip warn if they match).
-  //   2. Cache the loaded module to avoid re-fetching during the rendering phase.
+  //   2. Cache the fetched source to instantiate after consent without re-fetching.
   if (rendererSpec !== null) {
     onMount(async () => {
-      const canonicalSpec = formatRendererSpec(rendererSpec);
-      const [loadResult, trust] = await Promise.allSettled([
-        loadRenderer(resolveRendererURL(rendererSpec)),
-        getTrustRecord(canonicalSpec),
-      ]);
-
-      if (loadResult.status === "fulfilled") {
-        refs.cachedRenderer = loadResult.value;
-        const stored = trust.status === "fulfilled" ? trust.value : null;
-        if (stored && stored.hash === refs.cachedRenderer.hash) {
-          proceedToContent(); // trusted, same hash — skip warning
-        } else {
-          refs.rendererHashChanged = stored !== null && stored.hash !== refs.cachedRenderer.hash;
-          setAppState("warn");
-        }
+      const outcome = await checkRendererTrust(rendererSpec, getTrustRecord);
+      refs.fetchedRenderer = outcome.fetched;
+      refs.rendererHashChanged = outcome.hashChanged;
+      if (outcome.status === "trusted") {
+        proceedToContent(); // trusted, same hash — skip warning
       } else {
-        // Pre-fetch failed; show warn as usual (loadRenderer will fail again at render time).
         setAppState("warn");
       }
     });
@@ -150,7 +142,9 @@ const App = () => {
       // Yield so Solid can mount the renderer container div before we use it.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       try {
-        const loaded = refs.cachedRenderer ?? await loadRenderer(resolveRendererURL(rendererSpec));
+        const loaded = refs.cachedRenderer ?? await loadConsentedRenderer(rendererSpec, refs.fetchedRenderer);
+        refs.cachedRenderer = loaded;
+        refs.fetchedRenderer = null;
         const cleanup = loaded.renderer.render(refs.rendererContainer!, text);
         refs.cleanupRenderer = cleanup ?? null;
         await saveTrustRecord(formatRendererSpec(rendererSpec), loaded.hash);

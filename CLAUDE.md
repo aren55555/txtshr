@@ -85,7 +85,7 @@ Viewer implementation: `viewer/src/crypto.ts` (Web Crypto API)
 - `src/index.tsx` — entry point; mounts the Solid.js app
 - `src/App.tsx` — Solid.js component; parses URL fragment, manages form state, calls decrypt, handles renderer warn/load/success states
 - `src/utils/crypto.ts` — decryption logic mirroring the CLI scheme using the Web Crypto API
-- `src/utils/renderer.ts` — remote renderer support: parses/validates renderer specs (`owner/repo/name[@version]`), resolves them to jsDelivr CDN URLs, and dynamically imports the renderer module
+- `src/utils/renderer.ts` — remote renderer support: parses/validates renderer specs (`owner/repo/name[@version]`), resolves them to jsDelivr CDN URLs, fetches and SHA-256-fingerprints source without executing (`fetchRenderer`), instantiates verified source via a blob URL (`instantiateRenderer`, composed as `loadRenderer`), and encapsulates the pre-consent trust check (`checkRendererTrust`, `loadConsentedRenderer`)
 - `src/utils/renderer-store.ts` — localStorage adapter for persisting trust records (hash, firstSeen, lastSeen) and discovery records per renderer spec; exposes `getTrustedRenderers`, `saveTrustRecord`, `deleteTrustRecord`, etc.
 - `src/utils/*.test.ts` — unit tests for the above utilities
 - `Containerfile` — multi-stage build: Bun for building, `static-web-server` for serving

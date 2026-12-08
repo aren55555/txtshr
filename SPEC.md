@@ -231,8 +231,12 @@ and the decrypted text, and **MAY** return a cleanup routine.
 **Trust requirements** — because a renderer receives the decrypted plaintext,
 the viewer:
 
-- **MUST** warn the recipient and obtain explicit consent before loading a
-  renderer not previously trusted.
+- **MUST** warn the recipient and obtain explicit consent before executing a
+  renderer not previously trusted. Viewers **MAY** fetch and fingerprint a
+  renderer before consent, but **MUST NOT** execute it (including module
+  top-level code) until consent is given or its fingerprint matches a stored
+  trust record; the code executed **MUST** be the exact bytes that were
+  fingerprinted.
 - **MUST** fingerprint the fetched module (SHA-256 of the raw bytes) so that
   previously-approved code can be recognized and changed code re-prompts.
 - **MUST** validate the module's shape (a `render` entry point exists) before
