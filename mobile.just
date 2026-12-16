@@ -11,8 +11,11 @@ tag:
     set -euo pipefail
     name="{{ version }}"; name="${name%%+*}"
     code="{{ version }}"; code="${code##*+}"
-    changelog="fastlane/metadata/android/en-US/changelogs/${code}.txt"
-    test -f "$changelog" || { echo "error: missing $changelog (F-Droid release notes for versionCode $code)" >&2; exit 1; }
+    # F-Droid shows changelogs/<CurrentVersionCode>.txt, the highest per-ABI
+    # versionCode: code * 10 + 3 (x86_64), see mobile/android/app/build.gradle.kts.
+    fdroid_code=$((code * 10 + 3))
+    changelog="fastlane/metadata/android/en-US/changelogs/${fdroid_code}.txt"
+    test -f "$changelog" || { echo "error: missing $changelog (F-Droid release notes for versionCode $fdroid_code)" >&2; exit 1; }
     git diff --quiet HEAD -- mobile fastlane || { echo "error: uncommitted changes in mobile/ or fastlane/" >&2; exit 1; }
     git tag -a "mobile-v${name}" -m "txtshr mobile ${name} (${code})"
     echo "Created tag mobile-v${name}. Push it with: git push origin mobile-v${name}"
