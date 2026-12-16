@@ -1,3 +1,4 @@
+import com.android.build.gradle.internal.api.ApkVariantOutputImpl
 import java.util.Properties
 
 plugins {
@@ -63,4 +64,20 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// With `flutter build apk --split-per-abi`, give each ABI APK the version code
+// versionCode * 10 + abi, overriding Flutter's default abi * 1000 + versionCode.
+// F-Droid's Flutter template expects this scheme (VercodeOperation %c * 10 + n).
+// App bundles and universal APKs have no ABI filter and keep versionCode as is.
+val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+android.applicationVariants.configureEach {
+    val variant = this
+    variant.outputs.forEach { output ->
+        val abi = output.filters.find { it.filterType == "ABI" }?.identifier
+        val abiVersionCode = abiCodes[abi]
+        if (abiVersionCode != null) {
+            (output as ApkVariantOutputImpl).versionCodeOverride = variant.versionCode * 10 + abiVersionCode
+        }
+    }
 }
