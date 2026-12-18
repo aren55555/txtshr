@@ -13,8 +13,7 @@
 # COMMIT is replaced with the full hash of the mobile-v<version> tag on submission.
 
 Categories:
-  - Internet
-  - Security
+  - Text Encryption
 License: AGPL-3.0-or-later
 AuthorName: Aren Patel
 AuthorWebSite: https://arenpatel.com
