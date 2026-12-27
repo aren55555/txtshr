@@ -1,7 +1,7 @@
 # Stage 1: Build (runs on the host's native platform to avoid emulation issues)
 FROM --platform=$BUILDPLATFORM oven/bun:1 AS builder
 WORKDIR /app
-COPY package*.json ./
+COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 COPY . .
 ARG GIT_SHA
