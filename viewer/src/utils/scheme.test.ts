@@ -3,7 +3,7 @@ import { base64urlDecode } from "./base64url";
 import { Params } from "./scheme";
 import { schemes } from "./registry";
 
-const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+const utf8 = (s: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(s);
 
 describe("schemes registry", () => {
   it("contains v0 and v1", () => {

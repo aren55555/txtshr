@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { TOAST_PALETTES } from "./Toast";
+import { TOAST_PALETTES } from "./toastPalettes";
 import brand from "../../../brand/brand.json";
 
 // Extracts color tokens (e.g. "amber-300") from Tailwind utility classes like

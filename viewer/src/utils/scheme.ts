@@ -10,7 +10,7 @@
  * version's section of SPEC.md §4 defines (e.g. v1 uses "s", "n", "c"). The
  * keys "v" and "r" are reserved by SPEC.md §3 and never appear here.
  */
-export type Params = Record<string, Uint8Array>;
+export type Params = Record<string, Uint8Array<ArrayBuffer>>;
 
 /**
  * The decryption half of one version of the txtshr payload scheme — the
