@@ -1,4 +1,4 @@
-import { JSX, Show } from "solid-js";
+import { type JSX, Show } from "solid-js";
 import InfoPopup from "./InfoPopup";
 
 const Brand = (props: { right?: JSX.Element }) => {

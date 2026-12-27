@@ -1,4 +1,4 @@
-import { Scheme } from "./scheme";
+import type { Scheme } from "./scheme";
 
 const PBKDF2_ITERATIONS = 600_000 as const;
 

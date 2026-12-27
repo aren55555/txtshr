@@ -1,4 +1,4 @@
-import { Scheme } from "./scheme";
+import type { Scheme } from "./scheme";
 import { v0 } from "./v0";
 import { v1 } from "./v1";
 

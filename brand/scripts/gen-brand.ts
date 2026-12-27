@@ -23,7 +23,7 @@ function swatch({ token, usage }: { token: string; usage: string }) {
           </div>`
 }
 
-function paletteGroup({ name, colors: cols }: { name: string; colors: any[] }) {
+function paletteGroup({ name, colors: cols }: { name: string; colors: Parameters<typeof swatch>[0][] }) {
   return `
         <div class="palette-group">
           <div class="palette-group-name">${name}</div>
@@ -32,7 +32,7 @@ function paletteGroup({ name, colors: cols }: { name: string; colors: any[] }) {
         </div>`
 }
 
-function typeCard({ name, role, source, note, sample, sampleClass }: any) {
+function typeCard({ name, role, source, note, sample, sampleClass }: Record<string, string>) {
   return `
       <div class="type-card">
         <div class="type-card-meta">

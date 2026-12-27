@@ -1,4 +1,4 @@
-import { createSignal, JSX } from "solid-js";
+import { createSignal, type JSX } from "solid-js";
 
 interface Tab {
   title: string;

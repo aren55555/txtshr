@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { base64urlDecode } from "./base64url";
-import { Params } from "./scheme";
+import type { Params } from "./scheme";
 import { schemes } from "./registry";
 
 const utf8 = (s: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(s);

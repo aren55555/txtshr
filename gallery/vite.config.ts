@@ -1,7 +1,7 @@
 import Icons from "unplugin-icons/vite";
 import tailwindcss from "@tailwindcss/vite";
-import { execSync } from "child_process";
-import path from "path";
+import { execSync } from "node:child_process";
+import path from "node:path";
 import { defineConfig } from "vite";
 import solidPlugin from "vite-plugin-solid";
 

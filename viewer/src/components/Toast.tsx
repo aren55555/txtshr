@@ -1,4 +1,4 @@
-import { createSignal, onMount, JSX } from "solid-js";
+import { createSignal, onMount, type JSX } from "solid-js";
 import { TOAST_ICONS } from "../icons";
 import { TOAST_PALETTES, type ToastColor } from "./toastPalettes";
 

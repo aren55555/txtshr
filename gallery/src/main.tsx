@@ -1,5 +1,5 @@
 import { render } from "solid-js/web";
-import { createSignal, For, Show, JSX } from "solid-js";
+import { createSignal, For, Show, type JSX } from "solid-js";
 import "./index.css";
 
 import Brand from "@viewer/components/Brand";
@@ -63,7 +63,7 @@ const GalleryPage = () => {
   return (
     <div class="grid grid-cols-[200px_1fr] min-h-screen">
       <nav class="sticky top-0 h-screen overflow-y-auto border-r border-slate-800 p-6 flex flex-col gap-0.5">
-        <a href="#" class="font-brand text-2xl text-emerald-400 no-underline mb-1">txtshr</a>
+        <a href="#top" class="font-brand text-2xl text-emerald-400 no-underline mb-1">txtshr</a>
         <div class="text-[9px] uppercase tracking-[0.2em] text-slate-600 mb-2">Component gallery</div>
         <For each={SECTIONS}>
           {(s) => (

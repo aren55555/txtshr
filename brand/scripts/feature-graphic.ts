@@ -1,5 +1,5 @@
 import { Resvg } from "@resvg/resvg-js";
-import { readFileSync, writeFileSync } from "fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 const fontB64 = readFileSync("../../mobile/assets/fonts/Bytesized-Regular.ttf").toString("base64");
 const displayFontB64 = readFileSync("../fonts/FunnelDisplay-Bold.ttf").toString("base64");

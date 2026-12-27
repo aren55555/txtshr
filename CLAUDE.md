@@ -8,6 +8,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
+### Lint
+```bash
+just lint       # golangci-lint (cli/) + Biome (TypeScript/CSS)
+just lint-fix   # apply Biome's safe autofixes
+```
+
 ### CLI (Go)
 ```bash
 go build ./cli          # build the CLI binary

@@ -1,4 +1,4 @@
-import { Scheme } from "./scheme";
+import type { Scheme } from "./scheme";
 
 /** SPEC.md §4.0: the plaintext carried raw, no encryption, passphrase ignored. */
 export const v0: Scheme = {

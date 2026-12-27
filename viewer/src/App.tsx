@@ -1,9 +1,9 @@
 import { createResource, createSignal, Match, onMount, Show, Switch } from "solid-js";
 import { ICONS, TOAST_ICONS } from "./icons";
 import { base64urlDecode } from "./utils/base64url";
-import { Params, Scheme } from "./utils/scheme";
+import type { Params, Scheme } from "./utils/scheme";
 import { schemes } from "./utils/registry";
-import { checkRendererTrust, FetchedRenderer, formatRendererSpec, loadConsentedRenderer, LoadedRenderer, loadRenderer, parseRendererSpec, RendererSpec, resolveRendererURL } from "./utils/renderer";
+import { checkRendererTrust, type FetchedRenderer, formatRendererSpec, loadConsentedRenderer, type LoadedRenderer, loadRenderer, parseRendererSpec, type RendererSpec, resolveRendererURL } from "./utils/renderer";
 import { getTrustRecord, getTrustedRenderers, recordDiscovery, saveTrustRecord } from "./utils/renderer-store";
 import { relativeTime } from "./utils/relativeTime";
 import Card from "./components/Card";
@@ -332,6 +332,7 @@ const App = () => {
                 </p>
               </Show>
               <button
+                type="button"
                 onClick={proceedToContent}
                 class="w-full bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold rounded-lg px-4 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:ring-offset-slate-900"
               >
@@ -402,6 +403,7 @@ const App = () => {
               <Show when={activeRenderer() === null}>
                 <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">{decryptedText()}</pre>
                 <button
+                  type="button"
                   onClick={handleCopy}
                   class="w-full border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-slate-100 font-medium rounded-lg px-4 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
                 >
@@ -418,6 +420,7 @@ const App = () => {
               </p>
               <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">{decryptedText()}</pre>
               <button
+                type="button"
                 onClick={handleCopy}
                 class="w-full border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-slate-100 font-medium rounded-lg px-4 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
               >

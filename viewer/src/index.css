@@ -24,6 +24,7 @@
 
 .font-brand {
   -webkit-font-smoothing: none;
+  /* biome-ignore lint/correctness/noUnknownProperty: non-standard, keeps the pixel font crisp where supported */
   font-smooth: never;
 }
 
