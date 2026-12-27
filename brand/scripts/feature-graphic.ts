@@ -1,15 +1,20 @@
-import { Resvg } from "@resvg/resvg-js";
-import { readFileSync, writeFileSync } from "node:fs";
+import {readFileSync, writeFileSync} from 'node:fs';
+import {Resvg} from '@resvg/resvg-js';
 
-const fontB64 = readFileSync("../../mobile/assets/fonts/Bytesized-Regular.ttf").toString("base64");
-const displayFontB64 = readFileSync("../fonts/FunnelDisplay-Bold.ttf").toString("base64");
-const iconPath = "../../mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png";
-const iconB64 = readFileSync(iconPath).toString("base64");
+const fontB64 = readFileSync(
+  '../../mobile/assets/fonts/Bytesized-Regular.ttf',
+).toString('base64');
+const displayFontB64 = readFileSync('../fonts/FunnelDisplay-Bold.ttf').toString(
+  'base64',
+);
+const iconPath =
+  '../../mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png';
+const iconB64 = readFileSync(iconPath).toString('base64');
 
 const W = 1024;
 const H = 500;
-const BG = "#0a0e1a";
-const TEAL = "#3de0a0";
+const BG = '#0a0e1a';
+const TEAL = '#3de0a0';
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}">
   <defs>
@@ -34,8 +39,8 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.
 
   <!-- Subtle grid lines -->
   <g stroke="${TEAL}" stroke-opacity="0.04" stroke-width="1">
-    ${Array.from({ length: 20 }, (_, i) => `<line x1="${i * 54}" y1="0" x2="${i * 54}" y2="${H}"/>`).join("\n    ")}
-    ${Array.from({ length: 10 }, (_, i) => `<line x1="0" y1="${i * 56}" x2="${W}" y2="${i * 56}"/>`).join("\n    ")}
+    ${Array.from({length: 20}, (_, i) => `<line x1="${i * 54}" y1="0" x2="${i * 54}" y2="${H}"/>`).join('\n    ')}
+    ${Array.from({length: 10}, (_, i) => `<line x1="0" y1="${i * 56}" x2="${W}" y2="${i * 56}"/>`).join('\n    ')}
   </g>
 
   <!-- App icon -->
@@ -54,14 +59,14 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.
 const resvg = new Resvg(svg, {
   font: {
     loadSystemFonts: false,
-    fontDirs: ["../../mobile/assets/fonts", "../fonts"],
-    defaultFontFamily: "Funnel Display",
+    fontDirs: ['../../mobile/assets/fonts', '../fonts'],
+    defaultFontFamily: 'Funnel Display',
   },
 });
 const png = resvg.render().asPng();
 for (const out of [
-  "mobile/screenshots/feature-graphic.png",
-  "fastlane/metadata/android/en-US/images/featureGraphic.png", // F-Droid listing
+  'mobile/screenshots/feature-graphic.png',
+  'fastlane/metadata/android/en-US/images/featureGraphic.png', // F-Droid listing
 ]) {
   writeFileSync(`../../${out}`, png);
   console.log(`Written: ${out}`);

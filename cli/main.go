@@ -1,3 +1,5 @@
+// Command txtshr encrypts text and prints a shareable URL that a browser can
+// decrypt.
 package main
 
 import (

@@ -1,14 +1,22 @@
-import "./index.css";
-import { render } from "solid-js/web";
-import { Router, Route } from "@solidjs/router";
-import App from "./App";
-import PrivacyPage from "./components/PrivacyPage";
+import './index.css';
+import {Route, Router} from '@solidjs/router';
+import {render} from 'solid-js/web';
+import {App} from './App';
+import {PrivacyPage} from './components/PrivacyPage';
+
+const root = document.getElementById('root');
+if (!root) {
+  throw new Error('missing #root element');
+}
 
 document.fonts.ready.then(() => {
-  render(() => (
-    <Router>
-      <Route path="/privacy" component={PrivacyPage} />
-      <Route path="*" component={App} />
-    </Router>
-  ), document.getElementById("root")!);
+  render(
+    () => (
+      <Router>
+        <Route path="/privacy" component={PrivacyPage} />
+        <Route path="*" component={App} />
+      </Router>
+    ),
+    root,
+  );
 });

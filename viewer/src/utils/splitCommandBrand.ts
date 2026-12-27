@@ -6,8 +6,8 @@
  * @returns Array of { text, highlight } segments
  */
 export const splitCommandBrand = (
-  command: string
-): { text: string; highlight: boolean }[] =>
+  command: string,
+): {text: string; highlight: boolean}[] =>
   command
     .split(/((?<=\s)txtshr(?=\s))/)
-    .map((text) => ({ text, highlight: text === "txtshr" }));
+    .map((text) => ({text, highlight: text === 'txtshr'}));

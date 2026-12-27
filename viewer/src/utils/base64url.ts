@@ -4,4 +4,4 @@
  * base64url alphabet.
  */
 export const base64urlDecode = (s: string): Uint8Array<ArrayBuffer> =>
-  Uint8Array.fromBase64(s, { alphabet: "base64url" });
+  Uint8Array.fromBase64(s, {alphabet: 'base64url'});

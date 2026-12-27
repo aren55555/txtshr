@@ -1,4 +1,4 @@
-import { z } from "zod";
+import {z} from 'zod';
 
 // Non-empty strings containing only alphanumeric characters, dots,
 // underscores, and hyphens — safe to embed in URL path segments without
@@ -19,26 +19,28 @@ export type RendererSpec = z.infer<typeof RENDERER_SPEC_SCHEMA>;
  * Returns null if the spec is invalid or contains unsafe characters.
  */
 export const parseRendererSpec = (raw: string): RendererSpec | null => {
-  const atIdx = raw.indexOf("@");
+  const atIdx = raw.indexOf('@');
   const specPart = atIdx === -1 ? raw : raw.slice(0, atIdx);
-  const version = atIdx === -1 ? "latest" : raw.slice(atIdx + 1);
+  const version = atIdx === -1 ? 'latest' : raw.slice(atIdx + 1);
 
-  const parts = specPart.split("/");
-  if (parts.length !== 3) return null;
+  const parts = specPart.split('/');
+  if (parts.length !== 3) {
+    return null;
+  }
 
   const [owner, repo, name] = parts;
-  const result = RENDERER_SPEC_SCHEMA.safeParse({ owner, repo, name, version });
+  const result = RENDERER_SPEC_SCHEMA.safeParse({owner, repo, name, version});
   return result.success ? result.data : null;
-}
+};
 
 /**
  * Format a RendererSpec back into its canonical string form: `owner/repo/name[@version]`.
  * The version is omitted when it is "latest".
  */
 export const formatRendererSpec = (spec: RendererSpec): string => {
-  const version = spec.version !== "latest" ? `@${spec.version}` : "";
+  const version = spec.version !== 'latest' ? `@${spec.version}` : '';
   return `${spec.owner}/${spec.repo}/${spec.name}${version}`;
-}
+};
 
 /**
  * Resolve a RendererSpec to a jsDelivr CDN URL.
@@ -47,13 +49,15 @@ export const formatRendererSpec = (spec: RendererSpec): string => {
  * both the browser's HTTP cache and jsDelivr's edge cache; pinned versions
  * are immutable and are left cacheable.
  */
-export const resolveRendererURL = (spec: RendererSpec): string => {
-  const url = new URL(`https://cdn.jsdelivr.net/gh/${spec.owner}/${spec.repo}@${spec.version}/dist/${spec.name}.js`);
-  if (spec.version === "latest") {
-    url.searchParams.set("cb", crypto.randomUUID());
+export const resolveRendererUrl = (spec: RendererSpec): string => {
+  const url = new URL(
+    `https://cdn.jsdelivr.net/gh/${spec.owner}/${spec.repo}@${spec.version}/dist/${spec.name}.js`,
+  );
+  if (spec.version === 'latest') {
+    url.searchParams.set('cb', crypto.randomUUID());
   }
   return url.toString();
-}
+};
 
 export interface RemoteRenderer {
   render(el: HTMLElement, text: string): void | (() => void);
@@ -82,18 +86,21 @@ const defaultImporter: ModuleImporter = (url) => import(/* @vite-ignore */ url);
  * Throws if the fetch fails or hashing is unavailable.
  */
 export const fetchRenderer = async (url: string): Promise<FetchedRenderer> => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  const response = await fetch(url, {signal: AbortSignal.timeout(8000)});
   if (!response.ok) {
     throw new Error(`Failed to fetch renderer (${response.status}): ${url}`);
   }
   const source = await response.text();
 
-  const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+  const hashBuffer = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(source),
+  );
   const hash = Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 
-  return { source, hash };
+  return {source, hash};
 };
 
 /**
@@ -105,13 +112,15 @@ export const instantiateRenderer = async (
   fetched: FetchedRenderer,
   importer: ModuleImporter = defaultImporter,
 ): Promise<LoadedRenderer> => {
-  const blobUrl = URL.createObjectURL(new Blob([fetched.source], { type: "application/javascript" }));
+  const blobUrl = URL.createObjectURL(
+    new Blob([fetched.source], {type: 'application/javascript'}),
+  );
   try {
     const mod = await importer(blobUrl);
-    if (!mod || typeof mod.render !== "function") {
-      throw new Error("Renderer does not export a render function");
+    if (!mod || typeof mod.render !== 'function') {
+      throw new Error('Renderer does not export a render function');
     }
-    return { renderer: mod as unknown as RemoteRenderer, hash: fetched.hash };
+    return {renderer: mod as unknown as RemoteRenderer, hash: fetched.hash};
   } finally {
     URL.revokeObjectURL(blobUrl);
   }
@@ -130,7 +139,7 @@ export const loadRenderer = async (
 };
 
 export interface TrustCheckOutcome {
-  status: "trusted" | "warn";
+  status: 'trusted' | 'warn';
   /** Fetched-but-not-executed source, or null if the pre-fetch failed. */
   fetched: FetchedRenderer | null;
   /** True when a stored trust record exists and its hash differs from the fetched source. */
@@ -143,29 +152,29 @@ export interface TrustCheckOutcome {
  */
 export const checkRendererTrust = async (
   spec: RendererSpec,
-  getTrust: (canonicalSpec: string) => Promise<{ hash: string } | null>,
+  getTrust: (canonicalSpec: string) => Promise<{hash: string} | null>,
   fetcher: (url: string) => Promise<FetchedRenderer> = fetchRenderer,
 ): Promise<TrustCheckOutcome> => {
   const canonicalSpec = formatRendererSpec(spec);
   const [fetchResult, trust] = await Promise.allSettled([
-    fetcher(resolveRendererURL(spec)),
+    fetcher(resolveRendererUrl(spec)),
     getTrust(canonicalSpec),
   ]);
 
-  if (fetchResult.status === "fulfilled") {
+  if (fetchResult.status === 'fulfilled') {
     const fetched = fetchResult.value;
-    const stored = trust.status === "fulfilled" ? trust.value : null;
+    const stored = trust.status === 'fulfilled' ? trust.value : null;
     if (stored && stored.hash === fetched.hash) {
-      return { status: "trusted", fetched, hashChanged: false };
+      return {status: 'trusted', fetched, hashChanged: false};
     }
     return {
-      status: "warn",
+      status: 'warn',
       fetched,
       hashChanged: stored !== null && stored.hash !== fetched.hash,
     };
   }
 
-  return { status: "warn", fetched: null, hashChanged: false };
+  return {status: 'warn', fetched: null, hashChanged: false};
 };
 
 /**
@@ -179,4 +188,4 @@ export const loadConsentedRenderer = async (
 ): Promise<LoadedRenderer> =>
   fetched !== null
     ? instantiateRenderer(fetched, importer)
-    : loadRenderer(resolveRendererURL(spec), importer);
+    : loadRenderer(resolveRendererUrl(spec), importer);

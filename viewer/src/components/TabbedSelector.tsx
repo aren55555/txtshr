@@ -1,11 +1,11 @@
-import { createSignal, type JSX } from "solid-js";
+import {createSignal, type JSX} from 'solid-js';
 
 interface Tab {
   title: string;
   content: JSX.Element;
 }
 
-const TabbedSelector = (props: { tabs: Tab[] }) => {
+export const TabbedSelector = (props: {tabs: Tab[]}) => {
   const [activeIndex, setActiveIndex] = createSignal(0);
   return (
     <div>
@@ -16,8 +16,8 @@ const TabbedSelector = (props: { tabs: Tab[] }) => {
             onClick={() => setActiveIndex(i)}
             class={`px-3 py-1 rounded-md text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-emerald-500 ${
               activeIndex() === i
-                ? "bg-slate-700 text-slate-100"
-                : "text-slate-500 hover:text-slate-300"
+                ? 'bg-slate-700 text-slate-100'
+                : 'text-slate-500 hover:text-slate-300'
             }`}
           >
             {t.title}
@@ -28,5 +28,3 @@ const TabbedSelector = (props: { tabs: Tab[] }) => {
     </div>
   );
 };
-
-export default TabbedSelector;

@@ -4,14 +4,14 @@
 // warning, red-400 error, red-200 error body); Toast.test.ts enforces this.
 export const TOAST_PALETTES = {
   red: {
-    panel: "bg-red-400/30 border-red-400/49",
-    icon: "text-red-400",
-    text: "text-red-200",
+    panel: 'bg-red-400/30 border-red-400/49',
+    icon: 'text-red-400',
+    text: 'text-red-200',
   },
   amber: {
-    panel: "bg-amber-300/30 border-amber-300/49",
-    icon: "text-amber-300",
-    text: "text-amber-300",
+    panel: 'bg-amber-300/30 border-amber-300/49',
+    icon: 'text-amber-300',
+    text: 'text-amber-300',
   },
 } as const;
 

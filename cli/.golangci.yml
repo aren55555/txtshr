@@ -1,6 +1,18 @@
 version: "2"
 
+# Google Go Style Guide (https://google.github.io/styleguide/go/).
+# Google sets no line-length limit, so none is enforced here.
 linters:
+  enable:
+    - errname
+    - errorlint
+    - godot
+    - gosec
+    - misspell
+    - nakedret
+    - revive
+    - thelper
+    - unconvert
   settings:
     errcheck:
       # Best-effort terminal output and cleanup; nothing useful to do on failure.
@@ -8,3 +20,38 @@ linters:
         - fmt.Fprint
         - fmt.Fprintln
         - (*os.File).Close
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: var-declaration
+        - name: var-naming
+    staticcheck:
+      checks: ["all"]
+  exclusions:
+    # Report missing doc comments, which golangci-lint hides by default.
+    presets: []
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

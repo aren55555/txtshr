@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "includes": [
       "viewer/**",
@@ -10,17 +14,117 @@
       "scripts/**",
       "!**/node_modules",
       "!**/dist",
-      "!**/*.svg"
+      "!**/*.svg",
+      "!**/*.md",
+      "!viewer/src/brand.css"
     ]
   },
-  "formatter": { "enabled": false },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "linter": {
-    "domains": { "solid": "recommended" },
-    "rules": {
-      "a11y": { "useAnchorContent": "off" },
-      "style": { "noNonNullAssertion": "off" },
-      "suspicious": { "noConfusingVoidType": "off" }
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 80
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
     }
-  }
+  },
+  "linter": {
+    "domains": {
+      "solid": "recommended"
+    },
+    "rules": {
+      "a11y": {
+        "useAnchorContent": "off"
+      },
+      "complexity": {
+        "noBannedTypes": "error",
+        "useArrowFunction": "error"
+      },
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error"
+      },
+      "style": {
+        "noDefaultExport": "error",
+        "noNonNullAssertion": "error",
+        "noInferrableTypes": "error",
+        "noNamespace": "error",
+        "useConst": "error",
+        "useImportType": "error",
+        "useBlockStatements": "error",
+        "useConsistentArrayType": {
+          "level": "error",
+          "options": {
+            "syntax": "shorthand"
+          }
+        },
+        "useSingleVarDeclarator": "error",
+        "useThrowOnlyError": "error",
+        "useThrowNewError": "error",
+        "useDefaultSwitchClause": "error",
+        "useTemplate": "error",
+        "noParameterProperties": "off",
+        "useShorthandAssign": "error",
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": true,
+            "requireAscii": true,
+            "conventions": []
+          }
+        }
+      },
+      "suspicious": {
+        "noConfusingVoidType": "off",
+        "noExplicitAny": "error",
+        "noDoubleEquals": "error",
+        "noVar": "error",
+        "noConstEnum": "error",
+        "noDebugger": "error"
+      }
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always",
+      "bracketSpacing": false
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/vite.config.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off",
+            "useNamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noNonNullAssertion": "off"
+          }
+        }
+      }
+    }
+  ]
 }

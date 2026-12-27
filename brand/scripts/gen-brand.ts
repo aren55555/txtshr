@@ -1,17 +1,19 @@
 #!/usr/bin/env bun
-import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import {readFileSync, writeFileSync} from 'node:fs';
+import {join} from 'node:path';
 
-const ROOT = join(import.meta.dir, '../..')
+const ROOT = join(import.meta.dir, '../..');
 
-const brand  = JSON.parse(readFileSync(join(ROOT, 'brand/brand.json'), 'utf8'))
-const colors: Record<string, string> = brand.colors
+const brand = JSON.parse(readFileSync(join(ROOT, 'brand/brand.json'), 'utf8'));
+const colors: Record<string, string> = brand.colors;
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-const c = (token: string) => `var(--${token})`
-const cssVars = Object.entries(colors).map(([k, v]) => `    --${k}: ${v};`).join('\n')
+const c = (token: string) => `var(--${token})`;
+const cssVars = Object.entries(colors)
+  .map(([k, v]) => `    --${k}: ${v};`)
+  .join('\n');
 
-function swatch({ token, usage }: { token: string; usage: string }) {
+function swatch({token, usage}: {token: string; usage: string}) {
   return `
           <div class="swatch">
             <div class="swatch-chip" style="background:${c(token)}"></div>
@@ -20,19 +22,32 @@ function swatch({ token, usage }: { token: string; usage: string }) {
               <div class="swatch-val">${colors[token]}</div>
               <div class="swatch-use">${usage}</div>
             </div>
-          </div>`
+          </div>`;
 }
 
-function paletteGroup({ name, colors: cols }: { name: string; colors: Parameters<typeof swatch>[0][] }) {
+function paletteGroup({
+  name,
+  colors: cols,
+}: {
+  name: string;
+  colors: Parameters<typeof swatch>[0][];
+}) {
   return `
         <div class="palette-group">
           <div class="palette-group-name">${name}</div>
           <div class="swatches">${cols.map(swatch).join('')}
           </div>
-        </div>`
+        </div>`;
 }
 
-function typeCard({ name, role, source, note, sample, sampleClass }: Record<string, string>) {
+function typeCard({
+  name,
+  role,
+  source,
+  note,
+  sample,
+  sampleClass,
+}: Record<string, string>) {
   return `
       <div class="type-card">
         <div class="type-card-meta">
@@ -44,45 +59,50 @@ function typeCard({ name, role, source, note, sample, sampleClass }: Record<stri
           <div class="${sampleClass}">${sample}</div>
         </div>
         <div class="type-spec">${source}<br>${note}</div>
-      </div>`
+      </div>`;
 }
 
 // ── Asset catalog data ─────────────────────────────────────────────────────
-const iosIconDir  = '../mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset'
-const launchDir   = '../mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset'
-const androidBase = '../mobile/android/app/src/main/res'
+const iosIconDir = '../mobile/ios/Runner/Assets.xcassets/AppIcon.appiconset';
+const launchDir = '../mobile/ios/Runner/Assets.xcassets/LaunchImage.imageset';
+const androidBase = '../mobile/android/app/src/main/res';
 
-const iosIconList: Array<{ name: string; px: number; usage: string }> = [
-  { name: 'Icon-App-20x20@1x.png',      px: 20,   usage: 'Notification 1×' },
-  { name: 'Icon-App-20x20@2x.png',      px: 40,   usage: 'Notification 2×' },
-  { name: 'Icon-App-20x20@3x.png',      px: 60,   usage: 'Notification 3×' },
-  { name: 'Icon-App-29x29@1x.png',      px: 29,   usage: 'Settings 1×' },
-  { name: 'Icon-App-29x29@2x.png',      px: 58,   usage: 'Settings 2×' },
-  { name: 'Icon-App-29x29@3x.png',      px: 87,   usage: 'Settings 3×' },
-  { name: 'Icon-App-40x40@1x.png',      px: 40,   usage: 'Spotlight 1×' },
-  { name: 'Icon-App-40x40@2x.png',      px: 80,   usage: 'Spotlight 2×' },
-  { name: 'Icon-App-40x40@3x.png',      px: 120,  usage: 'Spotlight 3×' },
-  { name: 'Icon-App-60x60@2x.png',      px: 120,  usage: 'iPhone App 2×' },
-  { name: 'Icon-App-60x60@3x.png',      px: 180,  usage: 'iPhone App 3×' },
-  { name: 'Icon-App-76x76@1x.png',      px: 76,   usage: 'iPad App 1×' },
-  { name: 'Icon-App-76x76@2x.png',      px: 152,  usage: 'iPad App 2×' },
-  { name: 'Icon-App-83.5x83.5@2x.png', px: 167,  usage: 'iPad Pro 2×' },
-  { name: 'Icon-App-1024x1024@1x.png', px: 1024, usage: 'App Store' },
-]
+const iosIconList: Array<{name: string; px: number; usage: string}> = [
+  {name: 'Icon-App-20x20@1x.png', px: 20, usage: 'Notification 1×'},
+  {name: 'Icon-App-20x20@2x.png', px: 40, usage: 'Notification 2×'},
+  {name: 'Icon-App-20x20@3x.png', px: 60, usage: 'Notification 3×'},
+  {name: 'Icon-App-29x29@1x.png', px: 29, usage: 'Settings 1×'},
+  {name: 'Icon-App-29x29@2x.png', px: 58, usage: 'Settings 2×'},
+  {name: 'Icon-App-29x29@3x.png', px: 87, usage: 'Settings 3×'},
+  {name: 'Icon-App-40x40@1x.png', px: 40, usage: 'Spotlight 1×'},
+  {name: 'Icon-App-40x40@2x.png', px: 80, usage: 'Spotlight 2×'},
+  {name: 'Icon-App-40x40@3x.png', px: 120, usage: 'Spotlight 3×'},
+  {name: 'Icon-App-60x60@2x.png', px: 120, usage: 'iPhone App 2×'},
+  {name: 'Icon-App-60x60@3x.png', px: 180, usage: 'iPhone App 3×'},
+  {name: 'Icon-App-76x76@1x.png', px: 76, usage: 'iPad App 1×'},
+  {name: 'Icon-App-76x76@2x.png', px: 152, usage: 'iPad App 2×'},
+  {name: 'Icon-App-83.5x83.5@2x.png', px: 167, usage: 'iPad Pro 2×'},
+  {name: 'Icon-App-1024x1024@1x.png', px: 1024, usage: 'App Store'},
+];
 
-const iosSplashList: Array<{ name: string; w: number; h: number; scale: string }> = [
-  { name: 'LaunchImage.png',    w: 375,  h: 667,  scale: '1×' },
-  { name: 'LaunchImage@2x.png', w: 750,  h: 1334, scale: '2×' },
-  { name: 'LaunchImage@3x.png', w: 1242, h: 2208, scale: '3×' },
-]
+const iosSplashList: Array<{
+  name: string;
+  w: number;
+  h: number;
+  scale: string;
+}> = [
+  {name: 'LaunchImage.png', w: 375, h: 667, scale: '1×'},
+  {name: 'LaunchImage@2x.png', w: 750, h: 1334, scale: '2×'},
+  {name: 'LaunchImage@3x.png', w: 1242, h: 2208, scale: '3×'},
+];
 
-const androidIconList: Array<{ density: string; px: number }> = [
-  { density: 'mipmap-mdpi',    px: 48  },
-  { density: 'mipmap-hdpi',    px: 72  },
-  { density: 'mipmap-xhdpi',   px: 96  },
-  { density: 'mipmap-xxhdpi',  px: 144 },
-  { density: 'mipmap-xxxhdpi', px: 192 },
-]
+const androidIconList: Array<{density: string; px: number}> = [
+  {density: 'mipmap-mdpi', px: 48},
+  {density: 'mipmap-hdpi', px: 72},
+  {density: 'mipmap-xhdpi', px: 96},
+  {density: 'mipmap-xxhdpi', px: 144},
+  {density: 'mipmap-xxxhdpi', px: 192},
+];
 
 // ── Asset catalog helpers ──────────────────────────────────────────────────
 function iconChip(src: string, filename: string, dims: string, usage: string) {
@@ -96,10 +116,15 @@ function iconChip(src: string, filename: string, dims: string, usage: string) {
               <div class="icon-chip-meta">${dims}</div>
               <div class="icon-chip-usage">${usage}</div>
             </div>
-          </div>`
+          </div>`;
 }
 
-function splashThumb(src: string, filename: string, dims: string, scale: string) {
+function splashThumb(
+  src: string,
+  filename: string,
+  dims: string,
+  scale: string,
+) {
   return `
           <div class="splash-thumb">
             <div class="splash-thumb-preview">
@@ -109,7 +134,7 @@ function splashThumb(src: string, filename: string, dims: string, scale: string)
               <div class="icon-chip-name">${filename}</div>
               <div class="icon-chip-meta">${dims} · ${scale}</div>
             </div>
-          </div>`
+          </div>`;
 }
 
 function assetSubgroup(label: string, content: string) {
@@ -117,20 +142,27 @@ function assetSubgroup(label: string, content: string) {
         <div class="asset-subgroup">
           <div class="asset-subgroup-label">${label}</div>
           ${content}
-        </div>`
+        </div>`;
 }
 
-const wm = brand.wordmark
+const wm = brand.wordmark;
 const specRows = [
-  { key: 'Typeface',  val: wm.typeface },
-  { key: 'Color',     val: `${wm.colorToken} &nbsp;·&nbsp; ${colors[wm.colorToken]}` },
-  { key: 'Rendering', val: wm.rendering },
-  { key: 'Weight',    val: wm.weight },
-].map(({ key, val }) => `
+  {key: 'Typeface', val: wm.typeface},
+  {
+    key: 'Color',
+    val: `${wm.colorToken} &nbsp;·&nbsp; ${colors[wm.colorToken]}`,
+  },
+  {key: 'Rendering', val: wm.rendering},
+  {key: 'Weight', val: wm.weight},
+]
+  .map(
+    ({key, val}) => `
           <div class="spec-row">
             <span class="spec-key">${key}</span>
             <span class="spec-val">${val}</span>
-          </div>`).join('')
+          </div>`,
+  )
+  .join('');
 
 // ── HTML ───────────────────────────────────────────────────────────────────
 const html = `<!DOCTYPE html>
@@ -589,33 +621,58 @@ ${cssVars}
   <section>
     <div class="section-label">Generated Assets</div>
 
-    ${assetSubgroup('Web', `
+    ${assetSubgroup(
+      'Web',
+      `
       <div class="icon-grid">
         ${iconChip('../viewer/public/favicon.png', 'favicon.png', '640 × 640', 'Browser tab · PWA')}
-      </div>`)}
+      </div>`,
+    )}
 
-    ${assetSubgroup('iOS — App Icons', `
+    ${assetSubgroup(
+      'iOS — App Icons',
+      `
       <div class="icon-grid">
-        ${iosIconList.map(({ name, px, usage }) =>
-          iconChip(`${iosIconDir}/${name}`, name, `${px} × ${px} px`, usage)
-        ).join('')}
-      </div>`)}
+        ${iosIconList
+          .map(({name, px, usage}) =>
+            iconChip(`${iosIconDir}/${name}`, name, `${px} × ${px} px`, usage),
+          )
+          .join('')}
+      </div>`,
+    )}
 
-    ${assetSubgroup('iOS — Launch Screens', `
+    ${assetSubgroup(
+      'iOS — Launch Screens',
+      `
       <div class="splash-row">
-        ${iosSplashList.map(({ name, w, h, scale }) =>
-          splashThumb(`${launchDir}/${name}`, name, `${w} × ${h}`, scale)
-        ).join('')}
-      </div>`)}
+        ${iosSplashList
+          .map(({name, w, h, scale}) =>
+            splashThumb(`${launchDir}/${name}`, name, `${w} × ${h}`, scale),
+          )
+          .join('')}
+      </div>`,
+    )}
 
-    ${assetSubgroup('Android — Launcher Icons', `
+    ${assetSubgroup(
+      'Android — Launcher Icons',
+      `
       <div class="icon-grid">
-        ${androidIconList.map(({ density, px }) =>
-          iconChip(`${androidBase}/${density}/ic_launcher.png`, `${density}/ic_launcher.png`, `${px} × ${px} px`, density.replace('mipmap-', ''))
-        ).join('')}
-      </div>`)}
+        ${androidIconList
+          .map(({density, px}) =>
+            iconChip(
+              `${androidBase}/${density}/ic_launcher.png`,
+              `${density}/ic_launcher.png`,
+              `${px} × ${px} px`,
+              density.replace('mipmap-', ''),
+            ),
+          )
+          .join('')}
+      </div>`,
+    )}
 
-    ${assetSubgroup('Store Listings', `
+    ${assetSubgroup(
+      'Store Listings',
+      `
       <div class="svg-asset">
         <div class="svg-asset-preview" style="justify-content:center;">
           <img src="../mobile/screenshots/feature-graphic.png" alt="feature-graphic.png" class="wide-asset-img" style="max-height:220px;width:auto;">
@@ -625,7 +682,8 @@ ${cssVars}
           <span class="svg-asset-note">Play Store &amp; App Store · 1024 × 500</span>
           <a href="../mobile/screenshots/feature-graphic.png" download class="svg-download">↓ Download</a>
         </div>
-      </div>`)}
+      </div>`,
+    )}
 
   </section>
 
@@ -645,7 +703,7 @@ ${cssVars}
 </script>
 </body>
 </html>
-`
+`;
 
-writeFileSync(join(ROOT, 'brand/index.html'), html)
-console.log('  ✓  brand/index.html')
+writeFileSync(join(ROOT, 'brand/index.html'), html);
+console.log('  ✓  brand/index.html');

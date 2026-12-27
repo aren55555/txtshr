@@ -1,43 +1,43 @@
-import type { Scheme } from "./scheme";
+import type {Scheme} from './scheme';
 
 const PBKDF2_ITERATIONS = 600_000 as const;
 
 /** SPEC.md §4.1: PBKDF2-SHA256 key derivation + AES-256-GCM (Web Crypto API). */
 export const v1: Scheme = {
   encrypts: true,
-  requiredParams: ["s", "n", "c"],
+  requiredParams: ['s', 'n', 'c'],
   decode: async (params, passphrase) => {
-    const { s: salt, n: nonce, c: ciphertext } = params;
+    const {s: salt, n: nonce, c: ciphertext} = params;
     if (!salt || !nonce || !ciphertext) {
-      throw new Error("v1: payload missing required key");
+      throw new Error('v1: payload missing required key');
     }
 
     const keyMaterial = await crypto.subtle.importKey(
-      "raw",
+      'raw',
       new TextEncoder().encode(passphrase),
-      "PBKDF2",
+      'PBKDF2',
       false,
-      ["deriveKey"]
+      ['deriveKey'],
     );
 
     const key = await crypto.subtle.deriveKey(
       {
-        name: "PBKDF2",
+        name: 'PBKDF2',
         salt,
         iterations: PBKDF2_ITERATIONS,
-        hash: "SHA-256",
+        hash: 'SHA-256',
       },
       keyMaterial,
-      { name: "AES-GCM", length: 256 },
+      {name: 'AES-GCM', length: 256},
       false,
-      ["decrypt"]
+      ['decrypt'],
     );
 
     // Throws on GCM authentication failure (wrong passphrase or tampering).
     const plaintext = await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: nonce },
+      {name: 'AES-GCM', iv: nonce},
       key,
-      ciphertext
+      ciphertext,
     );
 
     return new TextDecoder().decode(plaintext);

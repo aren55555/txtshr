@@ -1,4 +1,4 @@
-import { z } from "zod";
+import {z} from 'zod';
 
 export const TRUST_RECORD_SCHEMA = z.object({
   hash: z.string(),
@@ -22,17 +22,17 @@ const DISCOVERY_STORE_SCHEMA = z.array(DISCOVERY_RECORD_SCHEMA);
 
 export interface RendererStoreAdapter {
   getTrustRecord(spec: string): Promise<TrustRecord | null>;
-  getTrustedRenderers(): Promise<Array<{ spec: string } & TrustRecord>>;
+  getTrustedRenderers(): Promise<Array<{spec: string} & TrustRecord>>;
   saveTrustRecord(spec: string, hash: string): Promise<void>;
   deleteTrustRecord(spec: string): Promise<void>;
   getDiscoveredRenderers(): Promise<DiscoveryRecord[]>;
   recordDiscovery(spec: string): Promise<void>;
 }
 
-const TRUST_KEY = "txtshr:renderer:trust";
-const DISCOVERY_KEY = "txtshr:renderer:discovery";
+const TRUST_KEY = 'txtshr:renderer:trust';
+const DISCOVERY_KEY = 'txtshr:renderer:discovery';
 
-export type LocalStorable = Pick<typeof localStorage, "getItem" | "setItem">;
+export type LocalStorable = Pick<typeof localStorage, 'getItem' | 'setItem'>;
 
 export class LocalStorageAdapter implements RendererStoreAdapter {
   private readonly localStorage: LocalStorable;
@@ -44,7 +44,9 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
   async getTrustRecord(spec: string): Promise<TrustRecord | null> {
     try {
       const raw = this.localStorage.getItem(TRUST_KEY);
-      if (!raw) return null;
+      if (!raw) {
+        return null;
+      }
       const store = TRUST_STORE_SCHEMA.parse(JSON.parse(raw));
       return store[spec] ?? null;
     } catch {
@@ -52,12 +54,14 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
     }
   }
 
-  async getTrustedRenderers(): Promise<Array<{ spec: string } & TrustRecord>> {
+  async getTrustedRenderers(): Promise<Array<{spec: string} & TrustRecord>> {
     try {
       const raw = this.localStorage.getItem(TRUST_KEY);
-      if (!raw) return [];
+      if (!raw) {
+        return [];
+      }
       const store = TRUST_STORE_SCHEMA.parse(JSON.parse(raw));
-      return Object.entries(store).map(([spec, record]) => ({ spec, ...record }));
+      return Object.entries(store).map(([spec, record]) => ({spec, ...record}));
     } catch {
       return [];
     }
@@ -68,7 +72,11 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
       const raw = this.localStorage.getItem(TRUST_KEY);
       const store = raw ? TRUST_STORE_SCHEMA.parse(JSON.parse(raw)) : {};
       const now = Date.now();
-      store[spec] = { hash, firstSeen: store[spec]?.firstSeen ?? now, lastSeen: now };
+      store[spec] = {
+        hash,
+        firstSeen: store[spec]?.firstSeen ?? now,
+        lastSeen: now,
+      };
       this.localStorage.setItem(TRUST_KEY, JSON.stringify(store));
     } catch {
       // Silently ignore storage errors (private mode, quota exceeded, etc.)
@@ -78,7 +86,9 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
   async deleteTrustRecord(spec: string): Promise<void> {
     try {
       const raw = this.localStorage.getItem(TRUST_KEY);
-      if (!raw) return;
+      if (!raw) {
+        return;
+      }
       const store = TRUST_STORE_SCHEMA.parse(JSON.parse(raw));
       delete store[spec];
       this.localStorage.setItem(TRUST_KEY, JSON.stringify(store));
@@ -90,7 +100,9 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
   async getDiscoveredRenderers(): Promise<DiscoveryRecord[]> {
     try {
       const raw = this.localStorage.getItem(DISCOVERY_KEY);
-      if (!raw) return [];
+      if (!raw) {
+        return [];
+      }
       return DISCOVERY_STORE_SCHEMA.parse(JSON.parse(raw));
     } catch {
       return [];
@@ -104,9 +116,9 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
       const now = Date.now();
       const idx = list.findIndex((r) => r.spec === spec);
       if (idx === -1) {
-        list.push({ spec, firstSeen: now, lastSeen: now, count: 1 });
+        list.push({spec, firstSeen: now, lastSeen: now, count: 1});
       } else {
-        list[idx] = { ...list[idx], lastSeen: now, count: list[idx].count + 1 };
+        list[idx] = {...list[idx], lastSeen: now, count: list[idx].count + 1};
       }
       this.localStorage.setItem(DISCOVERY_KEY, JSON.stringify(list));
     } catch {
@@ -117,13 +129,20 @@ export class LocalStorageAdapter implements RendererStoreAdapter {
 
 let activeAdapter: RendererStoreAdapter = new LocalStorageAdapter();
 
-export const setRendererStoreAdapter = (adapter: RendererStoreAdapter): void => {
+export const setRendererStoreAdapter = (
+  adapter: RendererStoreAdapter,
+): void => {
   activeAdapter = adapter;
 };
 
-export const getTrustRecord = (spec: string) => activeAdapter.getTrustRecord(spec);
+export const getTrustRecord = (spec: string) =>
+  activeAdapter.getTrustRecord(spec);
 export const getTrustedRenderers = () => activeAdapter.getTrustedRenderers();
-export const saveTrustRecord = (spec: string, hash: string) => activeAdapter.saveTrustRecord(spec, hash);
-export const deleteTrustRecord = (spec: string) => activeAdapter.deleteTrustRecord(spec);
-export const getDiscoveredRenderers = () => activeAdapter.getDiscoveredRenderers();
-export const recordDiscovery = (spec: string) => activeAdapter.recordDiscovery(spec);
+export const saveTrustRecord = (spec: string, hash: string) =>
+  activeAdapter.saveTrustRecord(spec, hash);
+export const deleteTrustRecord = (spec: string) =>
+  activeAdapter.deleteTrustRecord(spec);
+export const getDiscoveredRenderers = () =>
+  activeAdapter.getDiscoveredRenderers();
+export const recordDiscovery = (spec: string) =>
+  activeAdapter.recordDiscovery(spec);

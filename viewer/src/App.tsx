@@ -1,19 +1,41 @@
-import { createResource, createSignal, Match, onMount, Show, Switch } from "solid-js";
-import { ICONS, TOAST_ICONS } from "./icons";
-import { base64urlDecode } from "./utils/base64url";
-import type { Params, Scheme } from "./utils/scheme";
-import { schemes } from "./utils/registry";
-import { checkRendererTrust, type FetchedRenderer, formatRendererSpec, loadConsentedRenderer, type LoadedRenderer, loadRenderer, parseRendererSpec, type RendererSpec, resolveRendererURL } from "./utils/renderer";
-import { getTrustRecord, getTrustedRenderers, recordDiscovery, saveTrustRecord } from "./utils/renderer-store";
-import { relativeTime } from "./utils/relativeTime";
-import Card from "./components/Card";
-import Brand from "./components/Brand";
-import RendererSelect from "./components/RendererSelect";
-import RendererSettingsModal from "./components/RendererSettingsModal";
-import Spinner from "./components/Spinner";
-import Footer from "./components/Footer";
-import LandingPage from "./components/LandingPage";
-import Toast from "./components/Toast";
+import {
+  createResource,
+  createSignal,
+  Match,
+  onMount,
+  Show,
+  Switch,
+} from 'solid-js';
+import {Brand} from './components/Brand';
+import {Card} from './components/Card';
+import {Footer} from './components/Footer';
+import {LandingPage} from './components/LandingPage';
+import {RendererSelect} from './components/RendererSelect';
+import {RendererSettingsModal} from './components/RendererSettingsModal';
+import {Spinner} from './components/Spinner';
+import {Toast} from './components/Toast';
+import {ICONS, TOAST_ICONS} from './icons';
+import {base64urlDecode} from './utils/base64url';
+import {schemes} from './utils/registry';
+import {relativeTime} from './utils/relativeTime';
+import {
+  checkRendererTrust,
+  type FetchedRenderer,
+  formatRendererSpec,
+  type LoadedRenderer,
+  loadConsentedRenderer,
+  loadRenderer,
+  parseRendererSpec,
+  type RendererSpec,
+  resolveRendererUrl,
+} from './utils/renderer';
+import {
+  getTrustedRenderers,
+  getTrustRecord,
+  recordDiscovery,
+  saveTrustRecord,
+} from './utils/renderer-store';
+import type {Params, Scheme} from './utils/scheme';
 
 interface FragmentParams {
   scheme: Scheme;
@@ -21,52 +43,88 @@ interface FragmentParams {
   rendererSpec: RendererSpec | null;
 }
 
-type AppState = "trust-check" | "warn" | "entry" | "decrypting" | "rendering" | "success" | "renderer-error" | "error";
+type AppState =
+  | 'trust-check'
+  | 'warn'
+  | 'entry'
+  | 'decrypting'
+  | 'rendering'
+  | 'success'
+  | 'renderer-error'
+  | 'error';
 
-const parseFragment = (): { ok: true; params: FragmentParams } | { ok: false; reason: "empty" | "invalid" | "unsupported"; version?: string } => {
+const parseFragment = ():
+  | {ok: true; params: FragmentParams}
+  | {
+      ok: false;
+      reason: 'empty' | 'invalid' | 'unsupported';
+      version?: string;
+    } => {
   const hash = window.location.hash.slice(1);
-  if (!hash) return { ok: false, reason: "empty" };
+  if (!hash) {
+    return {ok: false, reason: 'empty'};
+  }
 
   const p = new URLSearchParams(hash);
-  const v = p.get("v");
-  if (!v) return { ok: false, reason: "invalid" };
+  const v = p.get('v');
+  if (!v) {
+    return {ok: false, reason: 'invalid'};
+  }
 
   const scheme = schemes.get(v);
-  if (!scheme) return { ok: false, reason: "unsupported", version: v };
+  if (!scheme) {
+    return {ok: false, reason: 'unsupported', version: v};
+  }
 
-  const r = p.get("r");
+  const r = p.get('r');
   const rendererSpec = r !== null ? parseRendererSpec(r) : null;
-  if (r !== null && rendererSpec === null) return { ok: false, reason: "invalid" };
+  if (r !== null && rendererSpec === null) {
+    return {ok: false, reason: 'invalid'};
+  }
 
   // Every key except the reserved "v" and "r" is a base64url-encoded payload
   // parameter (SPEC.md §3); which of them are required is the scheme's call.
   const payload: Params = {};
   try {
     for (const [key, value] of p) {
-      if (key === "v" || key === "r") continue;
+      if (key === 'v' || key === 'r') {
+        continue;
+      }
       payload[key] = base64urlDecode(value);
     }
   } catch {
-    return { ok: false, reason: "invalid" };
+    return {ok: false, reason: 'invalid'};
   }
-  if (!scheme.requiredParams.every((key) => key in payload)) return { ok: false, reason: "invalid" };
+  if (!scheme.requiredParams.every((key) => key in payload)) {
+    return {ok: false, reason: 'invalid'};
+  }
 
-  return { ok: true, params: { scheme, payload, rendererSpec } };
-}
+  return {ok: true, params: {scheme, payload, rendererSpec}};
+};
 
+const lastUsedLabel = (lastSeen?: number) =>
+  lastSeen ? `Last used ${relativeTime(lastSeen)}` : undefined;
 
-const App = () => {
+export const App = () => {
   const parsed = parseFragment();
 
   if (!parsed.ok) {
     return (
       <>
-        <Show when={parsed.reason !== "empty"}>
+        <Show when={parsed.reason !== 'empty'}>
           <Toast color="red" icon={TOAST_ICONS.alert} fadeAfterMs={4000}>
-            {parsed.reason === "unsupported"
-              ? <>Unsupported link version (<code class="font-mono text-red-200">{parsed.version}</code>). Please use a newer viewer.</>
-              : <>Invalid share link — make sure you copied the full URL including the <code class="font-mono text-red-200">#fragment</code>.</>
-            }
+            {parsed.reason === 'unsupported' ? (
+              <>
+                Unsupported link version (
+                <code class="font-mono text-red-200">{parsed.version}</code>).
+                Please use a newer viewer.
+              </>
+            ) : (
+              <>
+                Invalid share link — make sure you copied the full URL including
+                the <code class="font-mono text-red-200">#fragment</code>.
+              </>
+            )}
           </Toast>
         </Show>
         <LandingPage />
@@ -74,19 +132,25 @@ const App = () => {
     );
   }
 
-  const { params } = parsed;
-  const { rendererSpec } = params;
+  const {params} = parsed;
+  const {rendererSpec} = params;
   // Unencrypted content needs no passphrase: it is revealed on mount — after
   // the renderer trust flow when the link carries a renderer (SPEC.md §4.0).
   const [appState, setAppState] = createSignal<AppState>(
-    rendererSpec !== null ? "trust-check" : params.scheme.encrypts ? "entry" : "decrypting"
+    rendererSpec !== null
+      ? 'trust-check'
+      : params.scheme.encrypts
+        ? 'entry'
+        : 'decrypting',
   );
-  const [passphrase, setPassphrase] = createSignal("");
+  const [passphrase, setPassphrase] = createSignal('');
   const [showPassphrase, setShowPassphrase] = createSignal(false);
-  const [decryptedText, setDecryptedText] = createSignal("");
-  const [errorMsg, setErrorMsg] = createSignal("");
+  const [decryptedText, setDecryptedText] = createSignal('');
+  const [errorMsg, setErrorMsg] = createSignal('');
   const [copied, setCopied] = createSignal(false);
-  const [activeRenderer, setActiveRenderer] = createSignal<RendererSpec | null>(rendererSpec);
+  const [activeRenderer, setActiveRenderer] = createSignal<RendererSpec | null>(
+    rendererSpec,
+  );
   const [rendererSwitching, setRendererSwitching] = createSignal(false);
   // Mutable instance variables grouped into a const object to avoid let bindings.
   const refs = {
@@ -108,12 +172,15 @@ const App = () => {
   }
 
   // Load the trust record so the warn screen can show familiarity context.
-  const [trustRecord] = rendererSpec !== null
-    ? createResource(() => getTrustRecord(formatRendererSpec(rendererSpec)))
-    : [() => null];
+  const [trustRecord] =
+    rendererSpec !== null
+      ? createResource(() => getTrustRecord(formatRendererSpec(rendererSpec)))
+      : [() => null];
 
   // Load previously approved renderers for the dropdown.
-  const [trustedRenderers, { refetch: refetchTrustedRenderers }] = createResource(() => getTrustedRenderers());
+  const [trustedRenderers, {refetch: refetchTrustedRenderers}] = createResource(
+    () => getTrustedRenderers(),
+  );
   const [settingsOpen, setSettingsOpen] = createSignal(false);
 
   // When there is a renderer spec, pre-fetch and hash it immediately (without
@@ -125,10 +192,10 @@ const App = () => {
       const outcome = await checkRendererTrust(rendererSpec, getTrustRecord);
       refs.fetchedRenderer = outcome.fetched;
       refs.rendererHashChanged = outcome.hashChanged;
-      if (outcome.status === "trusted") {
+      if (outcome.status === 'trusted') {
         proceedToContent(); // trusted, same hash — skip warning
       } else {
-        setAppState("warn");
+        setAppState('warn');
       }
     });
   }
@@ -138,44 +205,50 @@ const App = () => {
   const revealText = async (text: string) => {
     setDecryptedText(text);
     if (rendererSpec !== null) {
-      setAppState("rendering");
+      setAppState('rendering');
       // Yield so Solid can mount the renderer container div before we use it.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       try {
-        const loaded = refs.cachedRenderer ?? await loadConsentedRenderer(rendererSpec, refs.fetchedRenderer);
+        const loaded =
+          refs.cachedRenderer ??
+          (await loadConsentedRenderer(rendererSpec, refs.fetchedRenderer));
         refs.cachedRenderer = loaded;
         refs.fetchedRenderer = null;
-        const cleanup = loaded.renderer.render(refs.rendererContainer!, text);
+        const container = refs.rendererContainer;
+        if (!container) {
+          throw new Error('renderer container is not mounted');
+        }
+        const cleanup = loaded.renderer.render(container, text);
         refs.cleanupRenderer = cleanup ?? null;
         await saveTrustRecord(formatRendererSpec(rendererSpec), loaded.hash);
-        setAppState("success");
+        setAppState('success');
       } catch {
-        setAppState("renderer-error");
+        setAppState('renderer-error');
       }
     } else {
-      setAppState("success");
+      setAppState('success');
     }
-  }
+  };
 
   // Where the flow goes once the renderer trust gate (if any) is passed:
   // encrypting schemes ask for the passphrase; non-encrypting ones have
   // nothing to unlock and reveal directly.
   const proceedToContent = () => {
     if (params.scheme.encrypts) {
-      setAppState("entry");
+      setAppState('entry');
     } else {
       void revealUnencrypted();
     }
-  }
+  };
 
   const revealUnencrypted = async () => {
     try {
-      await revealText(await params.scheme.decode(params.payload, ""));
+      await revealText(await params.scheme.decode(params.payload, ''));
     } catch {
       setErrorMsg("This link's content is malformed.");
-      setAppState("error");
+      setAppState('error');
     }
-  }
+  };
 
   // Non-encrypting scheme with no renderer: reveal as soon as we mount.
   if (rendererSpec === null && !params.scheme.encrypts) {
@@ -184,7 +257,7 @@ const App = () => {
 
   const handleDecrypt = async (e: SubmitEvent) => {
     e.preventDefault();
-    setAppState("decrypting");
+    setAppState('decrypting');
     // Yield to the event loop so the "Decrypting…" state renders before the
     // CPU-intensive PBKDF2 derivation begins.
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -192,36 +265,44 @@ const App = () => {
       const text = await params.scheme.decode(params.payload, passphrase());
       await revealText(text);
     } catch {
-      setErrorMsg("Decryption failed — check your passphrase and try again.");
-      setAppState("error");
+      setErrorMsg('Decryption failed — check your passphrase and try again.');
+      setAppState('error');
     }
-  }
+  };
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(decryptedText());
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }
+  };
 
   const handleRendererChange = async (spec: RendererSpec | null) => {
     setActiveRenderer(spec);
-    if (spec === null) return;
+    if (spec === null) {
+      return;
+    }
 
     const canonicalSpec = formatRendererSpec(spec);
     // If the renderer to switch to is already cached (same as URL renderer), reuse it.
-    const isCachedSpec = rendererSpec !== null && canonicalSpec === formatRendererSpec(rendererSpec);
+    const isCachedSpec =
+      rendererSpec !== null &&
+      canonicalSpec === formatRendererSpec(rendererSpec);
     const existing = isCachedSpec ? refs.cachedRenderer : null;
 
     setRendererSwitching(true);
     try {
-      const loaded = existing ?? await loadRenderer(resolveRendererURL(spec));
+      const loaded = existing ?? (await loadRenderer(resolveRendererUrl(spec)));
       // Clean up the previous renderer and clear the container.
       if (refs.cleanupRenderer) {
         refs.cleanupRenderer();
         refs.cleanupRenderer = null;
       }
-      refs.rendererContainer!.innerHTML = "";
-      const cleanup = loaded.renderer.render(refs.rendererContainer!, decryptedText());
+      const container = refs.rendererContainer;
+      if (!container) {
+        throw new Error('renderer container is not mounted');
+      }
+      container.innerHTML = '';
+      const cleanup = loaded.renderer.render(container, decryptedText());
       refs.cleanupRenderer = cleanup ?? null;
       await saveTrustRecord(canonicalSpec, loaded.hash);
     } catch {
@@ -230,106 +311,144 @@ const App = () => {
     } finally {
       setRendererSwitching(false);
     }
-  }
+  };
 
   // Renderers available in the dropdown: trusted renderers excluding the current URL renderer.
   const previousRenderers = () => {
-    const currentSpec = rendererSpec !== null ? formatRendererSpec(rendererSpec) : null;
+    const currentSpec =
+      rendererSpec !== null ? formatRendererSpec(rendererSpec) : null;
     return (trustedRenderers() ?? [])
       .filter((r) => r.spec !== currentSpec)
       .sort((a, b) => b.lastSeen - a.lastSeen);
   };
 
-
   // The unencrypted-content toast is position:fixed, so the layout doesn't
   // know it exists — reserve top padding while it is shown so the card never
   // sits underneath it.
   const showUnencryptedToast = () =>
-    !params.scheme.encrypts && (appState() === "success" || appState() === "renderer-error");
+    !params.scheme.encrypts &&
+    (appState() === 'success' || appState() === 'renderer-error');
 
   const activeRendererValue = () => {
-    if (activeRenderer() === null) return "__plaintext__";
-    const spec = activeRenderer()!;
+    const spec = activeRenderer();
+    if (spec === null) {
+      return '__plaintext__';
+    }
     const canonical = formatRendererSpec(spec);
-    const isUrlRenderer = rendererSpec !== null && canonical === formatRendererSpec(rendererSpec);
-    return isUrlRenderer ? "__url_renderer__" : canonical;
+    const isUrlRenderer =
+      rendererSpec !== null && canonical === formatRendererSpec(rendererSpec);
+    return isUrlRenderer ? '__url_renderer__' : canonical;
   };
 
   return (
-    <main class={`min-h-screen flex flex-col items-center justify-center gap-4 p-4 ${showUnencryptedToast() ? "pt-28" : ""}`}>
+    <main
+      class={`min-h-screen flex flex-col items-center justify-center gap-4 p-4 ${showUnencryptedToast() ? 'pt-28' : ''}`}
+    >
       <Card>
-        <Brand right={appState() === "success"
-          ? <div class="flex items-center gap-2">
-              <RendererSelect
+        <Brand
+          right={
+            appState() === 'success' ? (
+              <div class="flex items-center gap-2">
+                <RendererSelect
                   id="renderer-select"
                   value={activeRendererValue()}
                   onChange={(val) => {
-                    if (val === "__plaintext__") {
-                      if (refs.cleanupRenderer) { refs.cleanupRenderer(); refs.cleanupRenderer = null; }
+                    if (val === '__plaintext__') {
+                      if (refs.cleanupRenderer) {
+                        refs.cleanupRenderer();
+                        refs.cleanupRenderer = null;
+                      }
                       setActiveRenderer(null);
-                    } else if (val === "__url_renderer__") {
-                      handleRendererChange(rendererSpec!);
+                    } else if (val === '__url_renderer__') {
+                      if (rendererSpec !== null) {
+                        handleRendererChange(rendererSpec);
+                      }
                     } else {
                       const spec = parseRendererSpec(val);
-                      if (spec) handleRendererChange(spec);
+                      if (spec) {
+                        handleRendererChange(spec);
+                      }
                     }
                   }}
-                  options={[
-                    { value: "__plaintext__", label: "Plain text" },
-                  ]}
+                  options={[{value: '__plaintext__', label: 'Plain text'}]}
                   groups={[
-                    ...(rendererSpec !== null ? [{
-                      label: "Suggested by this link",
-                      options: [{ value: "__url_renderer__", label: formatRendererSpec(rendererSpec), subtitle: trustRecord()?.lastSeen ? `Last used ${relativeTime(trustRecord()!.lastSeen)}` : undefined }],
-                    }] : []),
-                    ...(previousRenderers().length > 0 ? [{
-                      label: "Previously used",
-                      options: previousRenderers().map((r) => ({
-                        value: r.spec,
-                        label: r.spec,
-                        subtitle: `Last used ${relativeTime(r.lastSeen)}`,
-                      })),
-                    }] : []),
+                    ...(rendererSpec !== null
+                      ? [
+                          {
+                            label: 'Suggested by this link',
+                            options: [
+                              {
+                                value: '__url_renderer__',
+                                label: formatRendererSpec(rendererSpec),
+                                subtitle: lastUsedLabel(
+                                  trustRecord()?.lastSeen,
+                                ),
+                              },
+                            ],
+                          },
+                        ]
+                      : []),
+                    ...(previousRenderers().length > 0
+                      ? [
+                          {
+                            label: 'Previously used',
+                            options: previousRenderers().map((r) => ({
+                              value: r.spec,
+                              label: r.spec,
+                              subtitle: `Last used ${relativeTime(r.lastSeen)}`,
+                            })),
+                          },
+                        ]
+                      : []),
                   ]}
                 />
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                class="text-slate-400 hover:text-slate-200 transition focus:outline-none"
-                aria-label="Renderer settings"
-              >
-                <ICONS.cog.component class="w-4 h-4" />
-              </button>
-            </div>
-          : undefined
-        } />
-        <Show when={appState() === "success"}>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  class="text-slate-400 hover:text-slate-200 transition focus:outline-none"
+                  aria-label="Renderer settings"
+                >
+                  <ICONS.cog.component class="w-4 h-4" />
+                </button>
+              </div>
+            ) : undefined
+          }
+        />
+        <Show when={appState() === 'success'}>
           <hr class="border-slate-700 mb-6" />
         </Show>
         <Switch>
-          <Match when={appState() === "trust-check"}>
+          <Match when={appState() === 'trust-check'}>
             <Spinner label="Checking renderer…" />
           </Match>
 
-          <Match when={appState() === "warn"}>
+          <Match when={appState() === 'warn'}>
             <div class="space-y-4">
               <div class="bg-amber-300/10 border border-amber-300/16 rounded-lg px-4 py-3 space-y-2">
-                <h3 class="text-sm font-semibold text-amber-300">Third-party renderer</h3>
+                <h3 class="text-sm font-semibold text-amber-300">
+                  Third-party renderer
+                </h3>
                 <p class="text-sm text-amber-300/80 leading-relaxed">
-                  This link uses a renderer from{" "}
+                  This link uses a renderer from{' '}
                   <code class="font-mono text-amber-300 bg-amber-300/10 px-1 rounded text-xs">
-                    {formatRendererSpec(rendererSpec!)}
+                    {rendererSpec !== null && formatRendererSpec(rendererSpec)}
                   </code>
-                  . The renderer will receive access to the decrypted content. Only proceed if you trust this source.
+                  . The renderer will receive access to the decrypted content.
+                  Only proceed if you trust this source.
                 </p>
                 <Show when={refs.rendererHashChanged}>
-                  <p class="text-xs text-amber-300">Renderer code has changed since your last visit.</p>
+                  <p class="text-xs text-amber-300">
+                    Renderer code has changed since your last visit.
+                  </p>
                 </Show>
               </div>
               <Show when={trustRecord()}>
-                <p class="text-xs text-slate-500">
-                  Previously loaded — first seen {new Date(trustRecord()!.firstSeen).toLocaleDateString()}.
-                </p>
+                {(record) => (
+                  <p class="text-xs text-slate-500">
+                    Previously loaded — first seen{' '}
+                    {new Date(record().firstSeen).toLocaleDateString()}.
+                  </p>
+                )}
               </Show>
               <button
                 type="button"
@@ -341,21 +460,24 @@ const App = () => {
             </div>
           </Match>
 
-          <Match when={appState() === "entry" || appState() === "error"}>
+          <Match when={appState() === 'entry' || appState() === 'error'}>
             <form onSubmit={handleDecrypt} class="space-y-4">
               <div class="space-y-1.5">
-                <label for="passphrase" class="block text-sm font-medium text-slate-300">
+                <label
+                  for="passphrase"
+                  class="block text-sm font-medium text-slate-300"
+                >
                   Passphrase
                 </label>
                 <div class="relative">
                   <input
                     id="passphrase"
-                    type={showPassphrase() ? "text" : "password"}
+                    type={showPassphrase() ? 'text' : 'password'}
                     autocomplete="off"
                     autofocus
                     value={passphrase()}
                     onInput={(e) => setPassphrase(e.currentTarget.value)}
-                    disabled={appState() === "decrypting"}
+                    disabled={appState() === 'decrypting'}
                     class="w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-2.5 pr-11 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition disabled:opacity-50"
                     placeholder="Enter passphrase…"
                   />
@@ -363,21 +485,24 @@ const App = () => {
                     type="button"
                     onClick={() => setShowPassphrase((v) => !v)}
                     class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-200 transition focus:outline-none"
-                    aria-label={showPassphrase() ? "Hide passphrase" : "Show passphrase"}
+                    aria-label={
+                      showPassphrase() ? 'Hide passphrase' : 'Show passphrase'
+                    }
                   >
                     <Show
                       when={showPassphrase()}
-                      fallback={
-                        <ICONS.eye.component class="w-5 h-5" />
-                      }
+                      fallback={<ICONS.eye.component class="w-5 h-5" />}
                     >
                       <ICONS.eyeSlash.component class="w-5 h-5" />
                     </Show>
                   </button>
                 </div>
               </div>
-              <Show when={appState() === "error"}>
-                <p role="alert" class="text-sm text-red-400 bg-red-400/10 border border-red-400/16 rounded-lg px-4 py-2.5">
+              <Show when={appState() === 'error'}>
+                <p
+                  role="alert"
+                  class="text-sm text-red-400 bg-red-400/10 border border-red-400/16 rounded-lg px-4 py-2.5"
+                >
                   {errorMsg()}
                 </p>
               </Show>
@@ -390,41 +515,48 @@ const App = () => {
             </form>
           </Match>
 
-          <Match when={appState() === "decrypting"}>
+          <Match when={appState() === 'decrypting'}>
             <Spinner label="Decrypting…" />
           </Match>
 
-          <Match when={appState() === "rendering"}>
+          <Match when={appState() === 'rendering'}>
             <Spinner label="Loading renderer…" />
           </Match>
 
-          <Match when={appState() === "success"}>
+          <Match when={appState() === 'success'}>
             <div class="space-y-4">
               <Show when={activeRenderer() === null}>
-                <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">{decryptedText()}</pre>
+                <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">
+                  {decryptedText()}
+                </pre>
                 <button
                   type="button"
                   onClick={handleCopy}
                   class="w-full border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-slate-100 font-medium rounded-lg px-4 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
                 >
-                  {copied() ? "Copied!" : "Copy to clipboard"}
+                  {copied() ? 'Copied!' : 'Copy to clipboard'}
                 </button>
               </Show>
             </div>
           </Match>
 
-          <Match when={appState() === "renderer-error"}>
+          <Match when={appState() === 'renderer-error'}>
             <div class="space-y-4">
-              <p role="alert" class="text-sm text-amber-300 bg-amber-300/10 border border-amber-300/16 rounded-lg px-4 py-2.5">
+              <p
+                role="alert"
+                class="text-sm text-amber-300 bg-amber-300/10 border border-amber-300/16 rounded-lg px-4 py-2.5"
+              >
                 Renderer failed to load — showing plain text.
               </p>
-              <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">{decryptedText()}</pre>
+              <pre class="bg-slate-950 border border-slate-800 rounded-lg p-4 text-sm text-slate-200 overflow-auto max-h-96 whitespace-pre-wrap break-words font-mono leading-relaxed">
+                {decryptedText()}
+              </pre>
               <button
                 type="button"
                 onClick={handleCopy}
                 class="w-full border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-slate-100 font-medium rounded-lg px-4 py-2.5 transition focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
               >
-                {copied() ? "Copied!" : "Copy to clipboard"}
+                {copied() ? 'Copied!' : 'Copy to clipboard'}
               </button>
             </div>
           </Match>
@@ -433,10 +565,19 @@ const App = () => {
         {/* Renderer container: mounted while loading and kept alive through success so
             the renderer's DOM is not torn down when the state transitions or the
             user toggles back to plain text view. */}
-        <Show when={appState() === "rendering" || (appState() === "success" && activeRenderer() !== null)}>
+        <Show
+          when={
+            appState() === 'rendering' ||
+            (appState() === 'success' && activeRenderer() !== null)
+          }
+        >
           <div
-            ref={el => (refs.rendererContainer = el)}
-            class={appState() === "rendering" || rendererSwitching() ? "hidden" : "min-h-16"}
+            ref={(el) => (refs.rendererContainer = el)}
+            class={
+              appState() === 'rendering' || rendererSwitching()
+                ? 'hidden'
+                : 'min-h-16'
+            }
           />
         </Show>
         <Show when={rendererSwitching()}>
@@ -459,6 +600,4 @@ const App = () => {
       </Show>
     </main>
   );
-}
-
-export default App;
+};
