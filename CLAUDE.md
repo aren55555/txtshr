@@ -10,8 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### Lint
 ```bash
-just lint       # golangci-lint (cli/) + Biome (TypeScript/CSS), Google style
-just lint-fix   # format everything and apply safe autofixes
+just lint::all   # golangci-lint (cli/) + Biome (TypeScript/CSS), Google style
+just lint::fix   # format everything and apply safe autofixes
 ```
 
 ### CLI (Go)
