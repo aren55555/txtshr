@@ -1,2 +1,11 @@
 [tools]
 just = "1.60.0"
+
+# Container tooling: Colima (on Lima) provides the Docker daemon;
+# the docker CLI + buildx plugin talk to it.
+colima = "0.10.3"
+lima = "2.3.1"
+docker-cli = "29.10.2"
+# buildx ships as a Docker CLI plugin, so link it into ~/.docker/cli-plugins
+# where `docker buildx` finds it.
+"aqua:docker/buildx" = { version = "0.39.1", postinstall = 'mkdir -p ~/.docker/cli-plugins && ln -sf "$MISE_TOOL_INSTALL_PATH/docker-cli-plugin-docker-buildx" ~/.docker/cli-plugins/docker-buildx' }
